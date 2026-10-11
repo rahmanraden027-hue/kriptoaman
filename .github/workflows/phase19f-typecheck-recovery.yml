@@ -1,0 +1,60 @@
+name: Phase 19F TypeScript Recovery QA
+on:
+  push:
+    branches: [phase19f-typescript-recovery]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase19f-typecheck-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-qa:
+    if: github.ref == 'refs/heads/phase19f-typescript-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Lint, regression tests, and build
+        run: |
+          set -euo pipefail
+          mkdir -p phase19f-evidence
+          npm run lint 2>&1 | tee phase19f-evidence/lint.log
+          npm test 2>&1 | tee phase19f-evidence/test.log
+          npm run build 2>&1 | tee phase19f-evidence/build.log
+      - name: Record mandatory full typecheck
+        id: types
+        shell: bash
+        run: |
+          set +e
+          npm run typecheck > phase19f-evidence/typecheck.log 2>&1
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          node .github/scripts/phase19f-typecheck-report.mjs phase19f-evidence/typecheck.log phase19f-evidence/summary.json
+      - name: Install isolated browser tooling
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Android emulator and desktop fixture QA
+        run: |
+          mkdir -p phase19-browser-evidence
+          node .github/scripts/phase19-market-browser.mjs
+      - name: Preserve diagnostic and browser QA evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase19f-recovery-${{ github.sha }}
+          path: |
+            phase19f-evidence/
+            phase19-browser-evidence/
+          retention-days: 14
+      - name: Enforce full typecheck release gate
+        if: always() && steps.types.outputs.exit_code != '0'
+        run: |
+          echo 'Typecheck still fails: no merge or production release authorized.'
+          exit 1
