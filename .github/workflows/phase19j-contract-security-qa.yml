@@ -1,0 +1,25 @@
+name: Phase 19J Contract Mock Safety Gate
+on:
+  push:
+    branches: [phase19j-secure-sdk-wallet-contracts]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase19j-mocks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-contract-mocks:
+    if: github.ref == 'refs/heads/phase19j-secure-sdk-wallet-contracts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies without scripts
+        run: npm ci --ignore-scripts
+      - name: Isolated mocks without live account, provider, API or broadcast
+        run: node --test tests/phase19j-secure-contract-mocks.test.mjs
