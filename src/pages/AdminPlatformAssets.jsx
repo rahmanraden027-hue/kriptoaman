@@ -373,13 +373,13 @@ export default function AdminPlatformAssets() {
     enabled: user?.role === 'admin',
   });
 
-  const createCrypto  = useMutation({ mutationFn: d => base44.entities.PlatformCryptoAddress.create(d), onSuccess: () => { qc.invalidateQueries(['platformCryptoAddresses']); setShowCryptoForm(false); setEditingCrypto(null); } });
-  const updateCrypto  = useMutation({ mutationFn: ({ id, d }) => base44.entities.PlatformCryptoAddress.update(id, d), onSuccess: () => { qc.invalidateQueries(['platformCryptoAddresses']); setShowCryptoForm(false); setEditingCrypto(null); } });
-  const deleteCrypto  = useMutation({ mutationFn: id => base44.entities.PlatformCryptoAddress.delete(id), onSuccess: () => qc.invalidateQueries(['platformCryptoAddresses']) });
+  const createCrypto  = useMutation({ mutationFn: (/** @type {Record<string, unknown>} */ d) => base44.entities.PlatformCryptoAddress.create(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['platformCryptoAddresses'] }); setShowCryptoForm(false); setEditingCrypto(null); } });
+  const updateCrypto  = useMutation({ mutationFn: (/** @type {{id: string, d: Record<string, unknown>}} */ { id, d }) => base44.entities.PlatformCryptoAddress.update(id, d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['platformCryptoAddresses'] }); setShowCryptoForm(false); setEditingCrypto(null); } });
+  const deleteCrypto  = useMutation({ mutationFn: (/** @type {string} */ id) => base44.entities.PlatformCryptoAddress.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['platformCryptoAddresses'] }) });
 
-  const createBank    = useMutation({ mutationFn: d => base44.entities.PlatformBankAccount.create(d), onSuccess: () => { qc.invalidateQueries(['platformBankAccounts']); setShowBankForm(false); setEditingBank(null); } });
-  const updateBank    = useMutation({ mutationFn: ({ id, d }) => base44.entities.PlatformBankAccount.update(id, d), onSuccess: () => { qc.invalidateQueries(['platformBankAccounts']); setShowBankForm(false); setEditingBank(null); } });
-  const deleteBank    = useMutation({ mutationFn: id => base44.entities.PlatformBankAccount.delete(id), onSuccess: () => qc.invalidateQueries(['platformBankAccounts']) });
+  const createBank    = useMutation({ mutationFn: (/** @type {Record<string, unknown>} */ d) => base44.entities.PlatformBankAccount.create(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['platformBankAccounts'] }); setShowBankForm(false); setEditingBank(null); } });
+  const updateBank    = useMutation({ mutationFn: (/** @type {{id: string, d: Record<string, unknown>}} */ { id, d }) => base44.entities.PlatformBankAccount.update(id, d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['platformBankAccounts'] }); setShowBankForm(false); setEditingBank(null); } });
+  const deleteBank    = useMutation({ mutationFn: (/** @type {string} */ id) => base44.entities.PlatformBankAccount.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['platformBankAccounts'] }) });
 
   const saveCrypto = (data) => {
     if (editingCrypto) updateCrypto.mutate({ id: editingCrypto.id, d: data });

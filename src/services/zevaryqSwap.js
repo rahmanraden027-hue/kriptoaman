@@ -25,7 +25,7 @@ const publicClient = createPublicClient({
   transport: http(ZEVARYQ.rpc),
 });
 
-const ROUTER_ABI = [
+const ROUTER_ABI = /** @type {const} */ ([
   {
     type: 'function',
     stateMutability: 'view',
@@ -75,9 +75,9 @@ const ROUTER_ABI = [
     ],
     outputs: [{ name: 'amounts', type: 'uint256[]' }],
   },
-];
+]);
 
-const ERC20_ABI = [
+const ERC20_ABI = /** @type {const} */ ([
   {
     type: 'function',
     stateMutability: 'view',
@@ -119,7 +119,7 @@ const ERC20_ABI = [
     ],
     outputs: [{ name: 'success', type: 'bool' }],
   },
-];
+]);
 
 function loadTokens() {
   let parsed;
