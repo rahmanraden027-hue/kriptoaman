@@ -25,6 +25,7 @@ const formatTimestamp = (value) => {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
+/** @param {{state?: (typeof DATA_STATE)[keyof typeof DATA_STATE], source?: string, timestamp?: string | number | null, ageMs?: number | null, label?: string}} props */
 export default function DataProvenanceBar({
   state = DATA_STATE.UNAVAILABLE,
   source = 'Source unavailable',
@@ -32,7 +33,10 @@ export default function DataProvenanceBar({
   ageMs = null,
   label = 'DATA',
 }) {
-  const age = formatFreshnessAge(ageMs, timestamp);
+  // A probe-attempt timestamp is not proof that unavailable data was observed.
+  const hasVerifiedSource = state !== DATA_STATE.UNAVAILABLE && state !== DATA_STATE.CHECKING && !/unavailable/i.test(source);
+  const observedAt = hasVerifiedSource ? timestamp : null;
+  const age = formatFreshnessAge(ageMs, observedAt);
   const machineAge = age === null ? NaN : Number(ageMs);
 
   return (
@@ -42,7 +46,7 @@ export default function DataProvenanceBar({
       data-readability-polish="micro-v2"
       data-data-state={state}
       data-data-source={source}
-      data-data-timestamp={timestamp || ''}
+      data-data-timestamp={observedAt || ''}
       data-data-age-ms={Number.isFinite(machineAge) && machineAge >= 0 ? Math.round(machineAge) : ''}
       aria-label={label + ' ' + state + ' from ' + source}
     >
@@ -50,7 +54,7 @@ export default function DataProvenanceBar({
       <span className={'shrink-0 rounded-full border px-2 py-0.5 ' + toneFor(state)}>● {state}</span>
       <span className="order-3 w-full min-w-0 truncate normal-case tracking-normal text-[10px] font-semibold text-slate-100 sm:order-none sm:w-auto sm:text-[9px]">{source}</span>
       <span className="ml-auto shrink-0 text-slate-200">
-        {formatTimestamp(timestamp)}{age ? ' · ' + age : ''}
+        {formatTimestamp(observedAt)}{age ? ' · ' + age : ''}
       </span>
     </div>
   );

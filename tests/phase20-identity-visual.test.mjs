@@ -54,3 +54,12 @@ test('Phase 20 uses existing data surfaces; no static price, fabricated RPC or s
   assert.match(hero, /Number\.isSafeInteger\(block\)/);
   assert.doesNotMatch(hero, /eth_sendTransaction|wallet_switchEthereumChain/);
 });
+
+test('Phase 20 unavailable network probes never display a verification age or timestamp', () => {
+  const component = source('src/components/home-v10/DataProvenanceBar.jsx');
+  assert.match(component, /state !== DATA_STATE\.UNAVAILABLE/);
+  assert.match(component, /state !== DATA_STATE\.CHECKING/);
+  assert.match(component, /hasVerifiedSource \? timestamp : null/);
+  assert.match(component, /data-data-timestamp=\{observedAt \|\| ''\}/);
+  assert.match(component, /formatTimestamp\(observedAt\)/);
+});
