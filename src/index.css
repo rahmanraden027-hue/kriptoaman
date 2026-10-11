@@ -72,22 +72,22 @@
 
 /* ===== KriptoAman Quantum UI — global premium fintech design system ===== */
 :root {
-  --ka-bg: #030812;
-  --ka-bg-2: #06111f;
-  --ka-bg-3: #09192a;
+  --ka-bg: #050B16;
+  --ka-bg-2: #0B1E2F;
+  --ka-bg-3: #102235;
   --ka-card: linear-gradient(145deg, rgba(10, 27, 47, 0.88), rgba(5, 15, 29, 0.82));
-  --ka-card-solid: #081523;
-  --ka-card-border: rgba(77, 154, 214, 0.24);
-  --ka-card-border-hot: rgba(63, 178, 255, 0.52);
-  --ka-emerald: #37a8ff;
+  --ka-card-solid: #0B1E2F;
+  --ka-card-border: rgba(45, 140, 255, 0.24);
+  --ka-card-border-hot: rgba(45, 140, 255, 0.52);
+  --ka-emerald: #2D8CFF;
   --ka-emerald-2: #1597f6;
   --ka-teal: #18d6e8;
   --ka-cyan: #69e7ff;
   --ka-violet: #7c6cff;
-  --ka-gold: #f6c453;
+  --ka-gold: #D7AF63;
   --ka-positive: #35d07f;
   --ka-negative: #ff5e72;
-  --ka-text: #f7fbff;
+  --ka-text: #F4F7FB;
   --ka-muted: #8fa8bf;
   --ka-shadow: 0 24px 70px -34px rgba(0, 116, 255, .48);
   --ka-shadow-strong: 0 30px 90px -36px rgba(23, 153, 255, .7);

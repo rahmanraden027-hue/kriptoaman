@@ -32,7 +32,7 @@ export default function HomeV10() {
 
   return (
     <main
-      className="min-h-screen bg-[radial-gradient(circle_at_50%_-8%,rgba(14,165,233,.11),transparent_27%),radial-gradient(circle_at_92%_12%,rgba(245,158,11,.045),transparent_24%),linear-gradient(#020711,#01050c)] pb-24 text-white"
+      className="min-h-screen bg-[radial-gradient(circle_at_50%_-8%,rgba(45,140,255,.14),transparent_27%),radial-gradient(circle_at_92%_12%,rgba(215,175,99,.06),transparent_24%),linear-gradient(#050B16,#030812)] pb-24 text-white"
       data-product-architecture={'kriptoaman-final-' + PRODUCT_ARCHITECTURE_VERSION}
       data-command-release="phase15d"
       data-production-data-binding="phase16b-verified-live-state-v1"
@@ -43,7 +43,8 @@ export default function HomeV10() {
       data-production-visual-master="v1"
       data-market-truth-unification="snapshot-scoped-v1"
       data-readability-polish="micro-v2"
-      data-visual-architecture="understand-ecosystem-v1"
+      data-visual-architecture="kriptoaman-zevaryq-global-intelligence-v1"
+      data-phase20-brand-identity="kriptoaman-zevaryq-no-nexus-v1"
       data-network-inspection-route="/ZEVARYQ"
       data-animation-polish="calm-reduced-motion-safe-v1"
       style={{ paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}
@@ -68,7 +69,7 @@ export default function HomeV10() {
             <img src="/brand/kriptoaman-mark-premium.webp" alt="" width="36" height="36" className="h-9 w-9 object-contain" />
             <span className="text-sm font-black tracking-[0.08em] text-white sm:text-base">KRIPTOAMAN</span>
           </Link>
-          <span className="hidden text-[8px] font-black uppercase tracking-[0.14em] text-cyan-300 lg:inline">INTELLIGENCE</span>
+          <span className="hidden text-[8px] font-black uppercase tracking-[0.14em] text-cyan-300 lg:inline">GLOBAL CRYPTO INTELLIGENCE</span>
           <span className="hidden text-[7px] font-black uppercase tracking-[0.13em] text-slate-400 xl:inline">
             Crypto Intelligence. Global Market Edge.
           </span>

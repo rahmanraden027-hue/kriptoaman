@@ -89,14 +89,14 @@ function NetworkGlobe({ assets, zevaryq }) {
   return (
     <div
       className="relative mx-auto aspect-square w-full max-w-[600px] xl:max-w-[680px]"
-      data-visual-topology="kriptoaman-nexus-with-zevaryq-evidence"
+      data-visual-topology="zevaryq-global-network-with-kriptoaman-market-intelligence"
       data-visual-master-globe="signature-v1"
       data-orbit-mode="anchor-plus-live-mover-v1"
     >
       <div className="absolute inset-[5%] rounded-full bg-[radial-gradient(circle_at_43%_32%,rgba(56,189,248,.28),rgba(3,10,22,.70)_43%,rgba(1,6,14,.98)_72%)] shadow-[0_0_95px_rgba(14,165,233,.17),inset_0_0_60px_rgba(56,189,248,.10)]" />
       <div className="absolute inset-[8%] rounded-full border border-cyan-300/25 shadow-[inset_0_0_42px_rgba(34,211,238,.10)]" />
 
-      <svg className="absolute inset-[8%] h-[84%] w-[84%] opacity-80" viewBox="0 0 400 400" role="img" aria-label="KriptoAman visual topology with verified ZEVARYQ core">
+      <svg className="absolute inset-[8%] h-[84%] w-[84%] opacity-80" viewBox="0 0 400 400" role="img" aria-label="ZEVARYQ network globe illustration; decorative orbit lines, data-labelled market assets">
         <defs>
           <radialGradient id="cc-globe-v1" cx="45%" cy="34%" r="68%">
             <stop offset="0%" stopColor="rgba(14,165,233,.28)" />
@@ -129,9 +129,9 @@ function NetworkGlobe({ assets, zevaryq }) {
       </div>
 
       <div className="absolute left-1/2 top-1/2 z-10 flex h-[32%] w-[32%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-amber-300/25 bg-[#06111f]/95 shadow-[0_0_55px_rgba(245,158,11,.14),inset_0_0_30px_rgba(34,211,238,.10)] backdrop-blur">
-        <img src="/brand/kriptoaman-mark-premium.webp" alt="" className="h-11 w-11 object-contain sm:h-14 sm:w-14" />
-        <b className="mt-2 text-[9px] tracking-[0.15em] text-amber-200 sm:text-[11px]">KRIPTOAMAN</b>
-        <span className="text-[8px] font-black uppercase tracking-[0.1em] text-cyan-300">NEXUS</span>
+        <img src="/brand/zevaryq-mark.svg" alt="" className="h-11 w-11 object-contain sm:h-14 sm:w-14" />
+        <b className="mt-2 text-[9px] tracking-[0.15em] text-amber-200 sm:text-[11px]">ZEVARYQ</b>
+        <span className="text-[8px] font-black uppercase tracking-[0.1em] text-cyan-300">NETWORK</span>
         <span className={'mt-1 text-[8px] font-black uppercase tracking-[0.08em] ' + (active ? 'text-emerald-300' : 'text-slate-300')}>
           ZVQ {networkState}
         </span>
@@ -144,7 +144,7 @@ function NetworkGlobe({ assets, zevaryq }) {
 
       <div className="absolute inset-x-[11%] bottom-[2%] z-20 flex items-center justify-center gap-2 rounded-full border border-white/[0.06] bg-[#030812]/78 px-3 py-1.5 text-center text-[8px] font-black uppercase tracking-[0.12em] text-slate-300 backdrop-blur">
         <Globe2 className="h-3 w-3 text-cyan-300" aria-hidden="true" />
-        Visual topology · verified core data only
+        Illustrative orbits · source-verified data labels
       </div>
     </div>
   );
@@ -191,7 +191,7 @@ export default function CommandCenterHero({ market, zevaryq }) {
 
       <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[9px] font-black uppercase tracking-[0.18em] text-cyan-300">INTELLIGENCE COMMAND CENTER</span>
+          <span className="text-[9px] font-black uppercase tracking-[0.18em] text-cyan-300">KRIPTOAMAN · GLOBAL CRYPTO INTELLIGENCE</span>
           <span className="hidden text-[8px] font-black uppercase tracking-[0.14em] text-slate-400 sm:inline">REAL DATA · FIRST-PARTY EVIDENCE</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -212,11 +212,11 @@ export default function CommandCenterHero({ market, zevaryq }) {
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link to="/Services" data-architecture-action="understand-ecosystem" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300 px-4 text-[9px] font-black uppercase tracking-[0.1em] text-[#07101c] shadow-[0_0_28px_rgba(251,191,36,.13)] transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              Jelajahi Ekosistem <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <Link to="/Market" data-architecture-action="explore-market" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300 px-4 text-[9px] font-black uppercase tracking-[0.1em] text-[#07101c] shadow-[0_0_28px_rgba(251,191,36,.13)] transition hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              Jelajahi Market <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <Link to="/ZEVARYQ" data-architecture-action="inspect-network" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.055] px-4 text-[9px] font-black uppercase tracking-[0.1em] text-cyan-200 transition hover:bg-cyan-300/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/80">
-              Live Network <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Jaringan ZEVARYQ <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 

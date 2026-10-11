@@ -1,5 +1,6 @@
 import React from 'react';
 import { DATA_STATE } from '@/lib/dataState';
+import { formatFreshnessAge } from '@/lib/freshnessDisplay';
 
 const POSITIVE = new Set([DATA_STATE.LIVE, DATA_STATE.VERIFIED, DATA_STATE.SYNCED, DATA_STATE.INDEXED]);
 
@@ -24,14 +25,6 @@ const formatTimestamp = (value) => {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-const formatAge = (ageMs) => {
-  const age = Number(ageMs);
-  if (!Number.isFinite(age) || age < 0) return null;
-  if (age < 60_000) return '<1m';
-  if (age < 3_600_000) return Math.floor(age / 60_000) + 'm';
-  return Math.floor(age / 3_600_000) + 'h';
-};
-
 export default function DataProvenanceBar({
   state = DATA_STATE.UNAVAILABLE,
   source = 'Source unavailable',
@@ -39,8 +32,8 @@ export default function DataProvenanceBar({
   ageMs = null,
   label = 'DATA',
 }) {
-  const age = formatAge(ageMs);
-  const machineAge = Number(ageMs);
+  const age = formatFreshnessAge(ageMs, timestamp);
+  const machineAge = age === null ? NaN : Number(ageMs);
 
   return (
     <div
