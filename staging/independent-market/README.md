@@ -17,7 +17,7 @@ Collector only supports CoinLore at present. Provider failover, circuit breaker,
 ## Local validation
 python -m unittest discover -s staging/independent-market -v
 
-Five behavioral tests passed: failed refresh retention, invalid values/duplicate identity, timestamp regression, stale pagination and empty store behavior. Live upstream collection, HTTP integration, VPS installation and 24/72h endurance tests have NOT been performed.
+Six tests passed (five unit behaviors and one HTTP integration scenario): failed refresh retention, invalid values/duplicate identity, timestamp regression, stale pagination and empty store behavior. HTTP integration verified pagination, stale health HTTP 503, invalid input HTTP 400, unknown route HTTP 404, POST rejection and no snapshot mutation. Live upstream collection, VPS installation and 24/72h endurance tests have NOT been performed.
 
 ## Proposed staging installation, after host access is verified
 Audit services, listening ports, available RAM/disk and existing indexer role read-only first. Use a dedicated unprivileged service account and a separate staging data directory. Do not reuse AUTH_DB, chain databases or validator services.
@@ -25,7 +25,7 @@ Audit services, listening ports, available RAM/disk and existing indexer role re
 Collect: python3 collector.py collect --db /var/lib/kriptoaman-market-staging/snapshots.sqlite
 Serve: python3 collector.py serve --db /var/lib/kriptoaman-market-staging/snapshots.sqlite --port 8787
 
-Use an OS timer every five minutes with a non-overlap flock and an eight-minute runtime bound. No timer or service has been installed. Keep API localhost-only behind authenticated staging access; do not expose a public IP listener or change DNS.
+Included systemd templates passed systemd-analyze verify locally. The timer waits five minutes after collection finishes (not fixed wall-clock cadence); flock prevents overlap and TimeoutStartSec limits collection to eight minutes. No timer or service has been installed. SSH executable is present but no SSH agent, default identity, host config or known_hosts entry is available in this session. DigitalOcean API access does not provide shell execution. Keep API localhost-only behind authenticated staging access; do not expose a public IP listener or change DNS.
 
 ## Acceptance and rollback
 Compare provider IDs, numeric values, counts, source and capture timestamps against independent evidence. Confirm >=4500 assets, preferred age <=15 minutes and hard age <=30 minutes. Exercise provider failures, database lock/full-disk failures and process interruption. Verify API read-only behavior, backup restore, external monitoring and 24/72h observations.
