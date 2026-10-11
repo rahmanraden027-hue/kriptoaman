@@ -20,7 +20,7 @@ let browser;
 await fs.mkdir(output, { recursive: true });
 // Generated only in the QA checkout; never part of the production build.
 try {
-  await fs.writeFile(html, '<div id="root"></div><script type="module" src="/src/phase19-qa.jsx"></script>');
+  await fs.writeFile(html, '<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script type="module" src="/src/phase19-qa.jsx"></script>');
   await fs.writeFile(entry, `import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {LanguageProvider} from './lib/LanguageContext';
@@ -81,6 +81,11 @@ createRoot(document.getElementById('root')).render(<LanguageProvider><Market/></
           await page.waitForFunction(() => document.querySelector('[data-market-snapshot-state]')?.dataset.marketSnapshotState === 'UNAVAILABLE');
         }
         const usableMs = Date.now() - started;
+        assert.equal(await page.getByText(/^Rp 0(?:[.,\s]|$)/).count(), 0, 'missing FX must not show zero price');
+        if (scenario === 'cached-outage') {
+          await page.waitForTimeout(1800);
+          assert.equal(await surface.getAttribute('data-market-snapshot-state'), 'DELAYED', 'failed refresh must retain stale cache');
+        }
         await page.getByRole('button', { name: /IDR/ }).click();
         if (scenario === 'cold-race') {
           await page.waitForTimeout(1800); // Ensure old delayed snapshot already arrived.
@@ -89,10 +94,11 @@ createRoot(document.getElementById('root')).render(<LanguageProvider><Market/></
         }
         if (scenario !== 'empty-outage') {
           await page.getByPlaceholder(/Cari aset/).fill('Bitcoin');
-          assert.equal(await page.getByText('BTC', { exact: true }).count(), 1);
+          assert.equal(await surface.locator('.group.ka-surface').count(), 1, 'search must retain exactly one asset row');
           await page.getByPlaceholder(/Cari aset/).fill('');
         }
         const layout = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, background: getComputedStyle(document.querySelector('[data-market-snapshot-state]')).backgroundColor }));
+        assert.equal(layout.width, viewport.width, 'test must use configured mobile viewport');
         assert.ok(layout.scrollWidth <= layout.width + 1, 'horizontal overflow');
         assert.equal(layout.background, 'rgb(5, 11, 22)');
         assert.deepEqual(errors, [], 'runtime errors');
