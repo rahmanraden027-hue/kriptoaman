@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { mergeObservedPrices, sourceTimestamp } from '@/lib/marketFreshness';
 
 const LIVE_CACHE_KEY='ka_live_prices_v2';
 const HOT_FEED_ENDPOINT='/api/market-feed-hot';
@@ -63,23 +64,22 @@ async function fetchJson(url){
 }
 
 export default function useLivePrices(){
-  const cached=loadCache();
+  const [cached]=useState(loadCache);
   const [prices,setPrices]=useState(cached?.prices||{});
   const [connected,setConnected]=useState(false);
   const [idrRate,setIdrRate]=useState(Number.isFinite(Number(cached?.idrRate))?Number(cached.idrRate):null);
   const [feedSource,setFeedSource]=useState(cached?.feedSource||'cache');
-  const [lastLiveUpdate,setLastLiveUpdate]=useState(Number(cached?.savedAt)||null);
-  const mounted=useRef(true);
+  const [lastLiveUpdate,setLastLiveUpdate]=useState(Number(cached?.observedAt)||null);
   const persistAt=useRef(0);
 
   useEffect(()=>{
     const now=Date.now();
     if(!Object.keys(prices).length||now-persistAt.current<15000)return;
     try{
-      localStorage.setItem(LIVE_CACHE_KEY,JSON.stringify({savedAt:now,idrRate,feedSource,prices}));
+      localStorage.setItem(LIVE_CACHE_KEY,JSON.stringify({savedAt:now,observedAt:lastLiveUpdate,idrRate,feedSource,prices}));
       persistAt.current=now;
     }catch{}
-  },[prices,idrRate,feedSource]);
+  },[prices,idrRate,feedSource,lastLiveUpdate]);
 
   useEffect(()=>{
     let timer;
@@ -97,26 +97,15 @@ export default function useLivePrices(){
   },[]);
 
   useEffect(()=>{
-    mounted.current=true;
+    let alive=true;
     let hotTimer;
     let snapshotTimer;
 
-    const apply=(next,source,isConnected)=>{
-      if(!mounted.current||!Object.keys(next).length)return;
-      setPrices(prev=>{
-        const merged={...prev};
-        for(const [symbol,data] of Object.entries(next)){
-          merged[symbol]={
-            ...prev[symbol],
-            ...data,
-            tick:prev[symbol]?.price?data.price>prev[symbol].price?'up':data.price<prev[symbol].price?'down':null:null,
-          };
-        }
-        return merged;
-      });
-      setFeedSource(source);
-      setConnected(isConnected);
-      setLastLiveUpdate(Date.now());
+    const apply=(next,source,isConnected,observedAt)=>{
+      if(!alive||!Object.keys(next).length||!observedAt)return;
+      setPrices(prev=>mergeObservedPrices(prev,next,observedAt,source));
+      if(isConnected){setFeedSource(source);setConnected(true);}
+      setLastLiveUpdate(prev=>Math.max(prev||0,observedAt));
     };
 
     const pollHot=async()=>{
@@ -124,11 +113,11 @@ export default function useLivePrices(){
         const payload=await fetchJson(HOT_FEED_ENDPOINT);
         const next=normalizeCollector(payload);
         if(!Object.keys(next).length)throw new Error('empty collector feed');
-        apply(next,'kriptoaman-market-feed',payload.status==='live'||payload.status==='degraded');
+        apply(next,'kriptoaman-market-feed',payload.status==='live'||payload.status==='degraded',sourceTimestamp(payload));
       }catch{
-        if(mounted.current)setConnected(false);
+        if(alive)setConnected(false);
       }finally{
-        if(mounted.current)hotTimer=setTimeout(pollHot,HOT_POLL_INTERVAL_MS);
+        if(alive)hotTimer=setTimeout(pollHot,HOT_POLL_INTERVAL_MS);
       }
     };
 
@@ -136,10 +125,10 @@ export default function useLivePrices(){
       try{
         const payload=await fetchJson(SNAPSHOT_ENDPOINT);
         const next=normalizeSnapshot(payload);
-        apply(next,'kriptoaman-market-hot',false);
+        apply(next,'kriptoaman-market-hot',false,sourceTimestamp(payload));
       }catch{}
       finally{
-        if(mounted.current)snapshotTimer=setTimeout(pollSnapshot,SNAPSHOT_POLL_INTERVAL_MS);
+        if(alive)snapshotTimer=setTimeout(pollSnapshot,SNAPSHOT_POLL_INTERVAL_MS);
       }
     };
 
@@ -147,7 +136,7 @@ export default function useLivePrices(){
     pollSnapshot();
 
     return()=>{
-      mounted.current=false;
+      alive=false;
       clearTimeout(hotTimer);
       clearTimeout(snapshotTimer);
     };

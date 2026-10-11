@@ -1,0 +1,9 @@
+✔ manual workflow never deploys during PR, push or an invalid confirmation (0.185674ms)
+ℹ tests 885
+ℹ suites 0
+ℹ pass 885
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8477.473494

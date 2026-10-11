@@ -8,7 +8,8 @@ test('market preserves the last known-good snapshot without a hard expiry', asyn
   const source = await read('src/components/home/useCoinMarkets.js');
   assert.match(source, /const MARKET_CACHE_KEY = 'ka_market_snapshot_v5';/);
   assert.match(source, /localStorage\.getItem\(MARKET_CACHE_KEY\)/);
-  assert.match(source, /applyData\(cached\.data, 'kriptoaman-cache', cached\.savedAt\)/);
+  assert.match(source, /useState\(readInitialSnapshot\)/);
+  assert.match(source, /useState\(initial\?\.normalized \|\| \[\]\)/);
   assert.doesNotMatch(source, /MARKET_CACHE_MAX_AGE/);
   assert.match(source, /compactSnapshot/);
   assert.match(source, /isStale/);

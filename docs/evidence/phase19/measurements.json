@@ -1,0 +1,85 @@
+{
+  "baselineCommit": "8479b55f0bf598b22ed0333f7f3a8eff02e0adaa",
+  "timestampUTC": "2026-10-11T08:03:32.998906+00:00",
+  "typecheck": {
+    "beforeErrors": 714,
+    "afterErrors": 714,
+    "identical": true,
+    "beforeSha256": "07933f54a61b306df03a2daa0b06ba7a46b424b7aa65f80acd8b4ae9076fe040",
+    "afterSha256": "07933f54a61b306df03a2daa0b06ba7a46b424b7aa65f80acd8b4ae9076fe040"
+  },
+  "firstRender": [
+    {
+      "version": "before",
+      "scenario": "cached",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "before",
+      "scenario": "corrupt",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "before",
+      "scenario": "blocked",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "before",
+      "scenario": "empty",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "after",
+      "scenario": "cached",
+      "firstRenderAssets": 1,
+      "loading": false,
+      "isStale": true
+    },
+    {
+      "version": "after",
+      "scenario": "corrupt",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "after",
+      "scenario": "blocked",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    },
+    {
+      "version": "after",
+      "scenario": "empty",
+      "firstRenderAssets": 0,
+      "loading": true,
+      "isStale": false
+    }
+  ],
+  "bundle": {
+    "before": [
+      {
+        "file": "Market-pgwgq6Eq.js",
+        "bytes": 23082,
+        "gzipBytes": 7793
+      }
+    ],
+    "after": [
+      {
+        "file": "Market-CtOESvKs.js",
+        "bytes": 20697,
+        "gzipBytes": 7255
+      }
+    ]
+  }
+}

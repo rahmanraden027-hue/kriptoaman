@@ -37,6 +37,52 @@ const compactSnapshot = (data) => data.map((coin) => ({
   },
 }));
 
+const normalize = (data) => {
+  const map = {};
+  const seen = new Set();
+  const normalized = data
+    .map((coin, index) => {
+      const sym = String(coin?.symbol || '').toUpperCase();
+      const entry = {
+        id: coin?.id || sym.toLowerCase(),
+        sym,
+        name: coin?.name || sym,
+        image: coin?.image || '',
+        color: '#2D8CFF',
+        price: Number.isFinite(Number(coin?.current_price)) ? Number(coin.current_price) : null,
+        change24h: Number.isFinite(Number(coin?.price_change_percentage_24h))
+          ? Number(coin.price_change_percentage_24h)
+          : null,
+        marketCap: Number.isFinite(Number(coin?.market_cap)) ? Number(coin.market_cap) : null,
+        volume: Number.isFinite(Number(coin?.total_volume)) ? Number(coin.total_volume) : null,
+        high24h: Number.isFinite(Number(coin?.high_24h)) ? Number(coin.high_24h) : null,
+        low24h: Number.isFinite(Number(coin?.low_24h)) ? Number(coin.low_24h) : null,
+        rank: Number(coin?.market_cap_rank) || index + 1,
+        sparkline: Array.isArray(coin?.sparkline_in_7d?.price)
+          ? coin.sparkline_in_7d.price
+          : [],
+      };
+      if (!entry.id || !sym || seen.has(sym)) return null;
+      seen.add(sym);
+      map[sym] = entry;
+      return entry;
+    })
+    .filter(Boolean)
+    .slice(0, MARKET_ASSET_LIMIT);
+
+  return { map, normalized };
+};
+
+
+const readInitialSnapshot = () => {
+  try {
+    const cached = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || 'null');
+    const timestamp = Number(cached?.savedAt);
+    if (!Array.isArray(cached?.data) || !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now()) return null;
+    return { ...cached, ...normalize(cached.data), savedAt: timestamp };
+  } catch { return null; }
+};
+
 /**
  * Browser data boundary:
  * - reads only KriptoAman-owned API paths;
@@ -46,55 +92,20 @@ const compactSnapshot = (data) => data.map((coin) => ({
  * Upstream venue/provider access belongs to server-side KriptoAman collectors only.
  */
 export default function useCoinMarkets() {
-  const [markets, setMarkets] = useState({});
-  const [coins, setCoins] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState('cache');
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [isStale, setIsStale] = useState(false);
-  const [cacheAgeMs, setCacheAgeMs] = useState(null);
+  const [initial] = useState(readInitialSnapshot);
+  const [markets, setMarkets] = useState(initial?.map || {});
+  const [coins, setCoins] = useState(initial?.normalized || []);
+  const [loading, setLoading] = useState(!initial?.normalized?.length);
+  const [source, setSource] = useState(initial ? 'kriptoaman-cache' : 'cache');
+  const [lastUpdated, setLastUpdated] = useState(initial?.savedAt || null);
+  const [isStale, setIsStale] = useState(initial ? Date.now() - initial.savedAt > MARKET_CACHE_FRESH_AGE : false);
+  const [cacheAgeMs, setCacheAgeMs] = useState(initial ? Math.max(0, Date.now() - initial.savedAt) : null);
   const [totalAssets, setTotalAssets] = useState(null);
   const timer = useRef(null);
 
   useEffect(() => {
     let alive = true;
     let loadGeneration = 0;
-
-    const normalize = (data) => {
-      const map = {};
-      const seen = new Set();
-      const normalized = data
-        .map((coin, index) => {
-          const sym = String(coin?.symbol || '').toUpperCase();
-          const entry = {
-            id: coin?.id || sym.toLowerCase(),
-            sym,
-            name: coin?.name || sym,
-            image: coin?.image || '',
-            color: '#10b981',
-            price: Number.isFinite(Number(coin?.current_price)) ? Number(coin.current_price) : null,
-            change24h: Number.isFinite(Number(coin?.price_change_percentage_24h))
-              ? Number(coin.price_change_percentage_24h)
-              : null,
-            marketCap: Number.isFinite(Number(coin?.market_cap)) ? Number(coin.market_cap) : null,
-            volume: Number.isFinite(Number(coin?.total_volume)) ? Number(coin.total_volume) : null,
-            high24h: Number.isFinite(Number(coin?.high_24h)) ? Number(coin.high_24h) : null,
-            low24h: Number.isFinite(Number(coin?.low_24h)) ? Number(coin.low_24h) : null,
-            rank: Number(coin?.market_cap_rank) || index + 1,
-            sparkline: Array.isArray(coin?.sparkline_in_7d?.price)
-              ? coin.sparkline_in_7d.price
-              : [],
-          };
-          if (!entry.id || !sym || seen.has(sym)) return null;
-          seen.add(sym);
-          map[sym] = entry;
-          return entry;
-        })
-        .filter(Boolean)
-        .slice(0, MARKET_ASSET_LIMIT);
-
-      return { map, normalized };
-    };
 
     const applyData = (data, provider, savedAt = Date.now()) => {
       if (!alive || !Array.isArray(data) || data.length === 0) return false;
@@ -118,6 +129,9 @@ export default function useCoinMarkets() {
       return count > 0 ? Math.min(Math.trunc(count), MARKET_ASSET_LIMIT) : null;
     };
 
+    const cached = initial;
+    if (cached?.data?.length) setTotalAssets(boundedTotalAssets(cached.totalAssets, cached.data.length));
+
     const saveCache = (data, savedAt, provider, authoritativeTotal = null) => {
       try {
         localStorage.setItem(
@@ -134,16 +148,6 @@ export default function useCoinMarkets() {
       }
     };
 
-    try {
-      const cached = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || 'null');
-      if (cached?.savedAt && Array.isArray(cached.data) && cached.data.length > 0) {
-        applyData(cached.data, 'kriptoaman-cache', cached.savedAt);
-        setTotalAssets(boundedTotalAssets(cached.totalAssets, cached.data.length));
-      }
-    } catch {
-      localStorage.removeItem(MARKET_CACHE_KEY);
-    }
-
     const fetchServerPage = async (page) => {
       const response = await fetchWithTimeout(
         `/api/market-snapshot-page?page=${page}&limit=${SERVER_PAGE_SIZE}`,
@@ -154,11 +158,14 @@ export default function useCoinMarkets() {
       if (!Array.isArray(payload?.data) || payload.data.length === 0) {
         throw new Error(`KriptoAman market page ${page} returned no assets`);
       }
+      if (!Number.isFinite(Number(payload.capturedAt)) || Number(payload.capturedAt) <= 0 || Number(payload.capturedAt) > Date.now()) {
+        throw new Error('Market snapshot has no valid source timestamp');
+      }
       return payload;
     };
 
     const hydrateServerPages = async (firstPayload, generation) => {
-      const capturedAt = Number(firstPayload.capturedAt) || Date.now();
+      const capturedAt = Number(firstPayload.capturedAt);
       const authoritativeTotal = boundedTotalAssets(firstPayload.totalAssets, firstPayload.data.length);
       const maxPages = Math.min(
         Number(firstPayload.totalPages) || 1,
@@ -184,8 +191,8 @@ export default function useCoinMarkets() {
         combined = combined.slice(0, MARKET_ASSET_LIMIT);
         if (!alive || generation !== loadGeneration) return;
         applyData(combined, 'kriptoaman-market-db', capturedAt);
-        saveCache(combined, capturedAt, 'kriptoaman-market-db', authoritativeTotal);
       }
+      if (alive && generation === loadGeneration) saveCache(combined, capturedAt, 'kriptoaman-market-db', authoritativeTotal);
     };
 
     const load = async () => {
@@ -193,7 +200,7 @@ export default function useCoinMarkets() {
       try {
         const firstPayload = await fetchServerPage(0);
         if (!alive || generation !== loadGeneration) return;
-        const savedAt = Number(firstPayload.capturedAt) || Date.now();
+        const savedAt = Number(firstPayload.capturedAt);
         const authoritativeTotal = boundedTotalAssets(firstPayload.totalAssets, firstPayload.data.length);
         setTotalAssets(authoritativeTotal);
         applyData(firstPayload.data, 'kriptoaman-market-db', savedAt);
@@ -225,6 +232,17 @@ export default function useCoinMarkets() {
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
+
+  useEffect(() => {
+    if (!lastUpdated) return;
+    const updateAge = () => {
+      const age = Math.max(0, Date.now() - lastUpdated);
+      setCacheAgeMs(age);
+      setIsStale(age > MARKET_CACHE_FRESH_AGE);
+    };
+    const ageTimer = setInterval(updateAge, 30_000);
+    return () => clearInterval(ageTimer);
+  }, [lastUpdated]);
 
   return {
     markets,
