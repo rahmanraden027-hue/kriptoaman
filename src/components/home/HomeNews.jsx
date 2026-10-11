@@ -53,7 +53,7 @@ export default function HomeNews() {
               className="flex gap-3 p-2.5 rounded-2xl ka-surface-hover">
               {n.imageurl && (
                 <img src={n.imageurl} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" loading="lazy"
-                  onError={(e) => { e.target.style.display = 'none'; }} />
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }} />
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-white text-sm font-semibold leading-snug line-clamp-2">{n.title}</p>

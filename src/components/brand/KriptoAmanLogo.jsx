@@ -7,6 +7,7 @@ import React from 'react';
 const PREMIUM_GOLD = '#E7B438';
 const SILVER_WHITE = '#F5F8FC';
 
+/** @param {{size?: number, showText?: boolean, textSize?: string, animate?: boolean, className?: string, src?: string, loading?: 'eager' | 'lazy', fetchPriority?: 'high' | 'auto' | 'low', decoding?: 'sync' | 'auto' | 'async'}} props */
 export default function KriptoAmanLogo({ size = 32, showText = true, textSize = 'text-sm', animate = true, className = '', src = '/brand/kriptoaman-mark-premium.webp', loading = 'eager', fetchPriority = 'high', decoding = 'sync' }) {
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>

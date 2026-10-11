@@ -1,12 +1,12 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
+import { portfolioPnlPercentage } from '@/lib/portfolioDisplay';
 
 export default function PortfolioStats({ metrics }) {
   const totalPL = metrics.totalRealizedPL + metrics.totalUnrealizedPL;
-  const plPercent = metrics.totalPortfolioValue > 0 
-    ? ((totalPL / metrics.totalPortfolioValue) * 100).toFixed(2)
-    : 0;
+  const plPercent = portfolioPnlPercentage(totalPL, metrics.totalPortfolioValue);
 
+  /** @param {{label: string, value: number, subvalue?: number, icon: import('lucide-react').LucideIcon, color: string}} props */
   const StatCard = ({ label, value, subvalue, icon: Icon, color }) => (
     <div className="bg-slate-800/60 border border-slate-700/40 rounded-xl p-6">
       <div className="flex items-center justify-between">

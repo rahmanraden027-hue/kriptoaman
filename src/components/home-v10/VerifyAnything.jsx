@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Blocks, FileSearch, Search, ShieldCheck, WalletCards } from 'lucide-react';
 
+/** @type {Array<[import('lucide-react').LucideIcon, string]>} */
 const TYPES = [
   [ShieldCheck, 'Token'],
   [FileSearch, 'Contract'],

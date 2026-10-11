@@ -446,7 +446,7 @@ ssh-add ~/.ssh/kriptoaman_main`} />
                 [false, 'JANGAN beri akses Owner/Admin ke orang lain — gunakan least privilege'],
                 [false, 'JANGAN aktifkan password login SSH — gunakan key only'],
                 [false, 'JANGAN simpan .pem / .json key di folder yang di-sync cloud otomatis'],
-              ].map(([ok, text], i) => <Rule key={i} ok={ok} text={text} />)}
+              ].map(([ok, text], i) => <Rule key={i} ok={Boolean(ok)} text={text} />)}
             </div>
           </div>
 

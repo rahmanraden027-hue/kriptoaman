@@ -7,7 +7,8 @@ function isStandalone() {
     const displayMode = typeof window.matchMedia === 'function'
       ? window.matchMedia('(display-mode: standalone)').matches
       : false;
-    return displayMode || window.navigator?.standalone === true;
+    const safariNavigator = /** @type {Navigator & { standalone?: boolean }} */ (window.navigator);
+    return displayMode || safariNavigator.standalone === true;
   } catch {
     return false;
   }

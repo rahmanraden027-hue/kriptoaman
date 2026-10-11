@@ -15,7 +15,8 @@ export default function PWAValidation() {
   const [runtime, setRuntime] = useState({ online: true, sw: false, standalone: false });
 
   useEffect(() => {
-    const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches || Boolean(window.navigator.standalone);
+    const safariNavigator = /** @type {Navigator & { standalone?: boolean }} */ (window.navigator);
+    const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches || Boolean(safariNavigator.standalone);
     const update = () => setRuntime({
       online: navigator.onLine,
       sw: 'serviceWorker' in navigator,

@@ -89,7 +89,7 @@ export default function AdvancedBacktestingOptions({ onOptionsChange }) {
         </div>
 
         <div className="bg-slate-900/40 rounded-lg p-3 text-xs text-slate-400">
-          <p>💡 Total cost per trade ≈ <span className="text-white font-mono">{(parseFloat(slippage||0) + parseFloat(commission||0) + parseFloat(spread||0)).toFixed(3)}%</span> variable + <span className="text-white font-mono">${parseFloat(fixedCommission||0).toFixed(2)}</span> fixed</p>
+          <p>💡 Total cost per trade ≈ <span className="text-white font-mono">{(parseFloat(slippage || '0') + parseFloat(commission || '0') + parseFloat(spread || '0')).toFixed(3)}%</span> variable + <span className="text-white font-mono">${parseFloat(fixedCommission || '0').toFixed(2)}</span> fixed</p>
         </div>
       </ExpandableSection>
 
