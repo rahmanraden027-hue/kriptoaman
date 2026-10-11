@@ -1,0 +1,19 @@
+[Unit]
+Description=KriptoAman isolated staging market collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ka-market-staging
+Group=ka-market-staging
+StateDirectory=kriptoaman-market-staging
+StateDirectoryMode=0700
+ExecStart=/usr/bin/flock -n /var/lib/kriptoaman-market-staging/collector.lock /usr/bin/python3 /opt/kriptoaman-market-staging/collector.py collect --db /var/lib/kriptoaman-market-staging/snapshots.sqlite
+TimeoutStartSec=480
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/kriptoaman-market-staging
+UMask=0077
