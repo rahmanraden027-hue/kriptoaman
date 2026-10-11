@@ -147,3 +147,11 @@ test('Swap ABI readonly typing is compiler-only: required view/read contracts an
   assert.match(source, /if \(!config\.verified\) throw new Error/);
   assert.match(source, /if \(amountIn <= 0n\) throw/);
 });
+
+test('Injected provider is type-only with unknown fallback and explicit account/chain response contracts', () => {
+  const declarations = read('src/vite-env.d.ts');
+  assert.match(declarations, /interface KriptoAmanEip1193Provider/);
+  assert.match(declarations, /interface Window\s*\{\s*ethereum\?: KriptoAmanEip1193Provider/);
+  assert.match(declarations, /method: string; params\?: readonly unknown\[\] \| Record<string, unknown> \}\): Promise<unknown>/);
+  assert.doesNotMatch(declarations, /Promise<any>|\[key: string\]: any/);
+});

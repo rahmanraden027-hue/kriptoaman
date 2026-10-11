@@ -9,6 +9,7 @@ const ALLOWLIST = new Set([
   '.github/scripts/phase19j-scope-guard.mjs',
   'src/pages/AdminPlatformAssets.jsx',
   'src/services/zevaryqSwap.js',
+  'src/vite-env.d.ts',
   'docs/PHASE19J_SECURITY_REPORT.md',
 ]);
 
