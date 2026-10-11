@@ -8,7 +8,7 @@ test('Phase 20 identity: retained official brand assets and no public NEXUS labe
   const home = source('src/pages/HomeV10.jsx');
   const hero = source('src/components/home-v10/CommandCenterHero.jsx');
   const ecosystem = source('src/components/home-v10/EcosystemRail.jsx');
-  assert.match(home, /data-phase20-brand-identity="kriptoaman-zevaryq-no-nexus-v1"/);
+  assert.match(home, /data-phase20-brand-identity="kriptoaman-zevaryq-v1"/);
   assert.match(home, /kriptoaman-mark-premium\.webp/);
   assert.match(hero, /data-visual-master-globe="signature-v1"/);
   assert.match(hero, /src="\/brand\/zevaryq-mark\.svg"/);

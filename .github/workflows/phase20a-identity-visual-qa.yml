@@ -1,0 +1,75 @@
+name: Phase 20A KriptoAman ZEVARYQ Identity QA
+on:
+  push:
+    branches: [phase20-identity-zevaryq-visual]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase20a-identity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  identity-staging:
+    if: github.ref == 'refs/heads/phase20-identity-zevaryq-visual'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check isolated branch scope; block changes to funds, wallet, DNS or chain
+        run: |
+          set -euo pipefail
+          mkdir -p phase20a-evidence
+          git diff --check 8479b55f0bf598b22ed0333f7f3a8eff02e0adaa HEAD
+          git diff --name-only 8479b55f0bf598b22ed0333f7f3a8eff02e0adaa HEAD > phase20a-evidence/changed-files.txt
+          node .github/scripts/phase20a-guard.mjs phase20a-evidence/changed-files.txt | tee phase20a-evidence/scope.json
+      - name: Install locked dependencies without executing install scripts
+        run: npm ci --legacy-peer-deps --ignore-scripts
+      - name: Brand identity and provenance unit tests
+        run: node --test tests/phase20-identity-visual.test.mjs
+      - name: Lint and full tests
+        run: |
+          set -euo pipefail
+          npm run lint 2>&1 | tee phase20a-evidence/lint.log
+          npm test 2>&1 | tee phase20a-evidence/test.log
+      - name: Build production candidate locally (no deploy)
+        run: npm run build 2>&1 | tee phase20a-evidence/build.log
+      - name: Record full typecheck without bypassing release blocker
+        id: types
+        run: |
+          set +e
+          npm run typecheck > phase20a-evidence/typecheck.log 2>&1
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          grep -Ec 'error TS[0-9]+' phase20a-evidence/typecheck.log > phase20a-evidence/typecheck-count.txt || true
+          cat phase20a-evidence/typecheck-count.txt
+      - name: Prepare isolated preview + Chromium
+        run: |
+          npm install --no-save --package-lock=false --legacy-peer-deps --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+          nohup npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/phase20a-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ -o /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/phase20a-preview.log
+          exit 1
+      - name: Android-sized and desktop browser QA with all external APIs blocked
+        run: node .github/scripts/phase20a-browser-qa.mjs
+      - name: Preserve screenshot and CI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase20a-identity-${{ github.sha }}
+          path: phase20a-evidence/
+          retention-days: 14
+      - name: Full typecheck release gate
+        if: always() && steps.types.outputs.exit_code != '0'
+        run: |
+          echo 'Full TypeScript typecheck fails. Do not merge or deploy.'
+          exit 1

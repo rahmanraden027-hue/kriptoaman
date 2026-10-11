@@ -44,7 +44,7 @@ export default function HomeV10() {
       data-market-truth-unification="snapshot-scoped-v1"
       data-readability-polish="micro-v2"
       data-visual-architecture="kriptoaman-zevaryq-global-intelligence-v1"
-      data-phase20-brand-identity="kriptoaman-zevaryq-no-nexus-v1"
+      data-phase20-brand-identity="kriptoaman-zevaryq-v1"
       data-network-inspection-route="/ZEVARYQ"
       data-animation-polish="calm-reduced-motion-safe-v1"
       style={{ paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}
