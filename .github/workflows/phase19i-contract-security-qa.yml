@@ -1,0 +1,67 @@
+name: Phase 19I Contract Security Gate QA
+on:
+  push:
+    branches: [phase19i-contract-security-gate]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase19i-safety-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-qa:
+    if: github.ref == 'refs/heads/phase19i-contract-security-gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Block unreviewed or sensitive path modifications
+        run: |
+          set -euo pipefail
+          mkdir -p phase19i-evidence
+          git diff --name-only 63c94f6e1f4b9119c93df3334cd56027398a07e5 HEAD > phase19i-evidence/changed-files.txt
+          node .github/scripts/phase19i-guard.mjs phase19i-evidence/changed-files.txt | tee phase19i-evidence/scope-gate.json
+      - run: npm ci --ignore-scripts
+      - name: Lint, full regression suite and build
+        run: |
+          set -euo pipefail
+          npm run lint 2>&1 | tee phase19i-evidence/lint.log
+          npm test 2>&1 | tee phase19i-evidence/test.log
+          npm run build 2>&1 | tee phase19i-evidence/build.log
+      - name: Record full typecheck without skipping the release gate
+        id: types
+        shell: bash
+        run: |
+          set +e
+          npm run typecheck > phase19i-evidence/typecheck.log 2>&1
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          node .github/scripts/phase19f-typecheck-report.mjs phase19i-evidence/typecheck.log phase19i-evidence/summary.json
+      - name: Install isolated browser tooling
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Verify Market fixtures on Android-size and desktop
+        run: |
+          mkdir -p phase19-browser-evidence
+          node .github/scripts/phase19-market-browser.mjs
+      - name: Preserve test evidence regardless of typecheck result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase19i-security-${{ github.sha }}
+          path: |
+            phase19i-evidence/
+            phase19-browser-evidence/
+          retention-days: 14
+      - name: Fail release gate while any TypeScript diagnostic remains
+        if: always() && steps.types.outputs.exit_code != '0'
+        run: |
+          echo 'Full typecheck FAIL: no merge, no production deployment.'
+          exit 1

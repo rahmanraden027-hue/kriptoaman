@@ -116,6 +116,7 @@ export default function useZevaryqSurface() {
     const onChainAgeMs = ageFrom(onChainPayload?.observedAt, onChainResult.receivedAt);
     const onChainFresh = Number.isFinite(onChainAgeMs) && onChainAgeMs <= ZEVARYQ_FRESHNESS.onChainMs;
 
+    /** @type {(typeof DATA_STATE)[keyof typeof DATA_STATE]} */
     let onChainState = DATA_STATE.CHECKING;
     if (!onChainResult.checking) {
       if (!onChainVerified) onChainState = DATA_STATE.UNAVAILABLE;

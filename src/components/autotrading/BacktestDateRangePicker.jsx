@@ -36,7 +36,7 @@ export default function BacktestDateRangePicker({ onRangeSelect }) {
     if (!startDate || !endDate) return;
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const days = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
+    const days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
     setActivePreset(null);
     setAppliedLabel(`${startDate} → ${endDate}`);
     onRangeSelect({ startDate, endDate, days });

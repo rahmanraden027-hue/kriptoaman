@@ -1,6 +1,7 @@
 import React from 'react';
 import { DATA_STATE } from '@/lib/dataState';
 
+/** @type {Set<string>} */
 const POSITIVE = new Set([DATA_STATE.LIVE, DATA_STATE.VERIFIED, DATA_STATE.SYNCED, DATA_STATE.INDEXED]);
 
 const toneFor = (state) => {
@@ -32,6 +33,7 @@ const formatAge = (ageMs) => {
   return Math.floor(age / 3_600_000) + 'h';
 };
 
+/** @param {{state?: string, source?: string, timestamp?: string | number | null, ageMs?: number | null, label?: string}} props */
 export default function DataProvenanceBar({
   state = DATA_STATE.UNAVAILABLE,
   source = 'Source unavailable',

@@ -143,11 +143,11 @@ export default function KAMDEX() {
           <section className="rounded-[26px] border border-slate-800 bg-slate-950/80 p-5 sm:p-6">
             <div className="flex items-center gap-3"><Network className="h-5 w-5 text-sky-300" /><h2 className="text-lg font-black">DEX Architecture</h2></div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {[
+              {(/** @type {Array<[string, string, import('lucide-react').LucideIcon]>} */ ([
                 ['KAMRouter', 'Live mainnet entry point', ArrowDownUp],
                 ['KAMFactory', 'Live permissionless pair factory', Coins],
                 ['KAMPair', 'No production pair exists yet', Droplets],
-              ].map(([name, desc, Icon]) => (
+              ])).map(([name, desc, Icon]) => (
                 <div key={name} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                   <Icon className="h-5 w-5 text-sky-300" />
                   <p className="mt-3 font-black text-white">{name}</p>
