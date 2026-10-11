@@ -11,12 +11,12 @@ test('dual visual architecture separates ecosystem understanding from network in
     read('src/pages/ZEVARYQ.jsx'),
   ]);
 
-  assert.match(home, /data-visual-architecture="understand-ecosystem-v1"/);
+  assert.match(home, /data-visual-architecture="kriptoaman-zevaryq-global-intelligence-v1"/);
   assert.match(home, /data-network-inspection-route="\/ZEVARYQ"/);
-  assert.match(hero, /data-architecture-action="understand-ecosystem"/);
-  assert.match(hero, /Jelajahi Ekosistem/);
+  assert.match(hero, /data-architecture-action="explore-market"/);
+  assert.match(hero, /Jelajahi Market/);
   assert.match(hero, /data-architecture-action="inspect-network"/);
-  assert.match(hero, /Live Network/);
+  assert.match(hero, /Jaringan ZEVARYQ/);
 
   assert.match(network, /data-product-surface="network"/);
   assert.match(network, /data-product-release="phase15f"/);

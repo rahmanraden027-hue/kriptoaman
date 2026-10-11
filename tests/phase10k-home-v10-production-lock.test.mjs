@@ -113,9 +113,10 @@ test('Master final keeps data binding truthful, motion calm, and ecosystem route
   assert.match(hero, /motion-reduce:animate-none/);
   assert.match(hero, /min-h-11/);
 
-  assert.match(ecosystem, /name: 'ORIVEX'/);
-  assert.match(ecosystem, /RWA Platform · Roadmap/);
-  assert.match(ecosystem, /data-product-status=\{status \|\| 'unavailable'\}/);
+  assert.match(ecosystem, /ORIVEX · Roadmap/);
+  assert.match(ecosystem, /data-ecosystem-product="ORIVEX"/);
+  assert.match(ecosystem, /data-product-status="roadmap"/);
+  assert.match(ecosystem, /aria-disabled="true"/);
   assert.doesNotMatch(ecosystem, /to: '\/ORIVEX'/);
 
   for (const marker of ['compact-mobile-360', 'mobile-390', 'large-mobile-430', 'tablet-768', 'desktop-1440']) {

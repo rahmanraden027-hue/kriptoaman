@@ -58,7 +58,11 @@ test('Phase 15B provenance component makes state source and time machine-readabl
   assert.match(component, /data-data-state=/);
   assert.match(component, /data-data-source=/);
   assert.match(component, /time unavailable/);
-  assert.match(component, /<1m/);
+  assert.match(component, /formatFreshnessAge/);
+  const helper = await read('src/lib/freshnessDisplay.js');
+  assert.match(helper, /<1m/);
+  assert.match(helper, /timestamp == null/);
+  assert.match(helper, /ageMs == null/);
   assert.match(component, /UNAVAILABLE/);
 });
 

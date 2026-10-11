@@ -35,17 +35,18 @@ test('homepage command center composes verified production surfaces without repl
 
 test('command center hero uses KriptoAman identity and verified ZEVARYQ evidence while preserving Phase 16C proof markers', async () => {
   const hero = await read('src/components/home-v10/CommandCenterHero.jsx');
+  const home = await read('src/pages/HomeV10.jsx');
 
   assert.match(hero, /Lihat Pasar\. Pahami Jaringan\./);
   assert.match(hero, /Verifikasi On-Chain\./);
   assert.match(hero, /data-product-message="market-network-onchain-v1"/);
-  assert.match(hero, /kriptoaman-mark-premium\.webp/);
+  assert.match(home, /kriptoaman-mark-premium\.webp/);
   assert.match(hero, /zevaryq-mark\.svg/);
   assert.match(hero, /ZEVARYQ NETWORK · LIVE EVIDENCE/);
   assert.match(hero, /Buka Network Intelligence/);
   assert.match(hero, /DataProvenanceBar/);
   assert.match(hero, /data-phase16c-command-center="true"/);
-  assert.match(hero, /Visual topology · verified core data only/);
+  assert.match(hero, /Illustrative orbits · source-verified data labels/);
   assert.doesNotMatch(hero, /12,845,330|342 active nodes|21 validators/i);
 });
 

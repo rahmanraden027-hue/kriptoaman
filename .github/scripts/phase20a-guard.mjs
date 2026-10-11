@@ -15,7 +15,14 @@ const ALLOWED = new Set([
   'src/components/home-v10/DataProvenanceBar.jsx',
   'src/index.css',
   'src/lib/freshnessDisplay.js',
-  'tests/phase20-identity-visual.test.mjs'
+  'tests/phase20-identity-visual.test.mjs',
+  'tests/dual-production-visual-architecture.test.mjs',
+  'tests/home-live-intelligence-command-center-v1.test.mjs',
+  'tests/phase10k-home-v10-production-lock.test.mjs',
+  'tests/phase15b-command-center-data-contract.test.mjs',
+  'tests/phase16c-final-command-center.test.mjs',
+  'tests/phase9b-kriptoaman-master-brand-freeze.test.mjs',
+  'tests/production-visual-master-v1.test.mjs'
 ]);
 export function validatePhase20Scope(paths) {
   if (!Array.isArray(paths) || paths.length === 0) return { pass: false, denied: ['empty-diff'] };

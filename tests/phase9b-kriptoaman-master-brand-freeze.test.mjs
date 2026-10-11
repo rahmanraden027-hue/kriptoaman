@@ -28,7 +28,7 @@ test('Phase 9B freezes KRIPTOAMAN as the singular public master brand', async ()
   assert.doesNotMatch(seo, /KriptoAman Intelligence —/);
   assert.equal(manifest.name, 'KriptoAman');
   assert.equal(manifest.short_name, 'KriptoAman');
-  assert.match(index, /KriptoAman — Verified Data\. Real Intelligence\./);
+  assert.match(index, /KriptoAman — Global Crypto Intelligence \| ZEVARYQ Network/);
   assert.doesNotMatch(index, /"name": "KriptoAman Intelligence"/);
 });
 

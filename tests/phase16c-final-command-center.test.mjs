@@ -15,7 +15,7 @@ test('Phase 16C installs the final command-center visual integration on HomeV10'
   assert.match(home, /data-visual-integration="phase16c-final-command-center-v1"/);
   assert.match(hero, /Global Crypto Intelligence/);
   assert.match(hero, /data-phase16c-command-center="true"/);
-  assert.match(hero, /Visual topology · verified core data only/);
+  assert.match(hero, /Illustrative orbits · source-verified data labels/);
   assert.match(hero, /\/brand\/zevaryq-mark\.svg/);
   assert.doesNotMatch(hero, /fetch\(/);
 });

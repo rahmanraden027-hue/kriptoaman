@@ -46,7 +46,7 @@ export default function EcosystemRail() {
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/5 pt-3 text-[10px] text-slate-400">
         <span>Produk dalam pengembangan:</span>
         <Link className="text-[#91C8FF] hover:underline" to="/QoryVExDiscovery">QoryVEx · Discovery</Link>
-        <span>ORIVEX · Roadmap</span>
+        <span data-ecosystem-product="ORIVEX" data-product-status="roadmap" aria-disabled="true">ORIVEX · Roadmap</span>
       </div>
     </section>
   );

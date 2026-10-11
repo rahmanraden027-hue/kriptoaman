@@ -15,7 +15,7 @@ test('Production Visual Master locks the globe as KriptoAman signature identity'
   assert.match(hero, /max-w-\[600px\]/);
   assert.match(hero, /xl:max-w-\[680px\]/);
   assert.match(hero, /xl:grid-cols-\[\.72fr_1\.48fr_\.8fr\]/);
-  assert.match(hero, /Visual topology · verified core data only/);
+  assert.match(hero, /Illustrative orbits · source-verified data labels/);
   assert.match(hero, /networkSourceMode === 'FIRST_PARTY_CORROBORATED'/);
 });
 
