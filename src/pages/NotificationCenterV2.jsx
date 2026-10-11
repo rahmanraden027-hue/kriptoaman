@@ -26,7 +26,7 @@ export default function NotificationCenterV2() {
       body: `${language === 'en' ? 'Triggered price' : 'Harga terpicu'}: ${Number(alert.triggeredPrice || alert.price).toLocaleString('en-US', { maximumFractionDigits: 6 })}`,
       at: alert.triggeredAt,
     }))
-    .sort((a, b) => new Date(b.at) - new Date(a.at)), [language, priceAlerts]);
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()), [language, priceAlerts]);
 
   const categories = [
     { icon: Bell, label: language === 'en' ? 'Price' : 'Harga', status: language === 'en' ? 'Connected' : 'Terhubung', tone: 'text-sky-300' },

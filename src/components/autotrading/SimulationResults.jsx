@@ -61,6 +61,7 @@ const MetricCard = ({ label, value, sub, color = 'text-white' }) => (
   </div>
 );
 
+/** @param {{active?: boolean, payload?: readonly {color?: string, name?: string | number, value?: string | number}[], label?: string | number}} props */
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -203,7 +204,7 @@ export default function SimulationResults({ simulation }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
               <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
               <YAxis stroke="#64748b" tick={{ fontSize: 10 }} tickFormatter={v => `${v.toFixed(1)}%`} />
-              <Tooltip content={<CustomTooltip />} formatter={(v) => [`${v.toFixed(2)}%`, 'Drawdown']} />
+              <Tooltip content={<CustomTooltip />} formatter={(v) => [`${Number.isFinite(Number(v)) ? Number(v).toFixed(2) : '—'}%`, 'Drawdown']} />
               <ReferenceLine y={0} stroke="#475569" />
               <Area type="monotone" dataKey="drawdown" name="Drawdown %" stroke="#ef4444" fill="url(#ddGrad)" strokeWidth={2} dot={false} />
             </AreaChart>
@@ -217,7 +218,7 @@ export default function SimulationResults({ simulation }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
               <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 9 }} />
               <YAxis stroke="#64748b" tick={{ fontSize: 10 }} tickFormatter={v => `$${v}`} />
-              <Tooltip content={<CustomTooltip />} formatter={(v) => [`$${v.toFixed(2)}`, 'P/L']} />
+              <Tooltip content={<CustomTooltip />} formatter={(v) => [`${Number.isFinite(Number(v)) ? Number(v).toFixed(2) : '—'}`, 'P/L']} />
               <ReferenceLine y={0} stroke="#475569" />
               <Bar dataKey="pl" name="P/L" radius={[2, 2, 0, 0]}>
                 {tradeBarData.slice(0, 80).map((entry, i) => (
@@ -238,7 +239,7 @@ export default function SimulationResults({ simulation }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
                 <YAxis stroke="#64748b" tick={{ fontSize: 10 }} tickFormatter={v => `$${v}`} />
-                <Tooltip content={<CustomTooltip />} formatter={(v) => [`$${v.toFixed(2)}`, 'Kumulatif P/L']} />
+                <Tooltip content={<CustomTooltip />} formatter={(v) => [`${Number.isFinite(Number(v)) ? Number(v).toFixed(2) : '—'}`, 'Kumulatif P/L']} />
                 <ReferenceLine y={0} stroke="#475569" strokeDasharray="4 4" />
                 <Area type="monotone" dataKey="cumPL" name="Kumulatif P/L" stroke="#8b5cf6" fill="#8b5cf620" strokeWidth={2} dot={false} />
               </ComposedChart>

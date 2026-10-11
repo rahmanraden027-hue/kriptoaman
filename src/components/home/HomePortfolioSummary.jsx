@@ -90,7 +90,7 @@ export default function HomePortfolioSummary({ user, prices, idrRate }) {
                       <div className="rounded-lg bg-[#0a0c0a] border border-ka-card-border px-2 py-1 text-[10px]">
                         <p className="text-white font-bold">{payload[0].name}</p>
                         <p className="text-ka-emerald ka-num">${payload[0].value.toLocaleString('en-US', { maximumFractionDigits: 2 })}</p>
-                        <p className="ka-muted ka-num">{total ? ((payload[0].value / total) * 100).toFixed(1) : 0}%</p>
+                        <p className="ka-muted ka-num">{total ? ((Number(payload[0].value) / total) * 100).toFixed(1) : 0}%</p>
                       </div>
                     ) : null)}
                   />
