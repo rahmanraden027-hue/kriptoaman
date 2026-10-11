@@ -24,7 +24,7 @@ The implementation was split into two code commits:
 |---|---:|---:|
 | Full TypeScript diagnostics | 293 | **224** |
 | TS2339 | 88 | 82 |
-| TS2322 | 42 | 34 |
+| TS2322 | 56 | 34 |
 | TS2345 | 38 | 36 |
 | TS2741 | 38 | 8 |
 
