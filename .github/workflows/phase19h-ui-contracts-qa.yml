@@ -1,0 +1,60 @@
+name: Phase 19H UI Contract Recovery QA
+on:
+  push:
+    branches: [phase19h-ui-contracts-safe-recovery]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase19h-ui-safe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-qa:
+    if: github.ref == 'refs/heads/phase19h-ui-contracts-safe-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Lint, tests, and build
+        run: |
+          set -euo pipefail
+          mkdir -p phase19h-evidence
+          npm run lint 2>&1 | tee phase19h-evidence/lint.log
+          npm test 2>&1 | tee phase19h-evidence/test.log
+          npm run build 2>&1 | tee phase19h-evidence/build.log
+      - name: Collect mandatory full typecheck diagnostics
+        id: types
+        shell: bash
+        run: |
+          set +e
+          npm run typecheck > phase19h-evidence/typecheck.log 2>&1
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          node .github/scripts/phase19f-typecheck-report.mjs phase19h-evidence/typecheck.log phase19h-evidence/summary.json
+      - name: Install isolated browser tooling
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Market mobile and desktop fixture QA
+        run: |
+          mkdir -p phase19-browser-evidence
+          node .github/scripts/phase19-market-browser.mjs
+      - name: Archive evidence before gating
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase19h-ui-safe-${{ github.sha }}
+          path: |
+            phase19h-evidence/
+            phase19-browser-evidence/
+          retention-days: 14
+      - name: Enforce full typecheck gate
+        if: always() && steps.types.outputs.exit_code != '0'
+        run: |
+          echo 'Typecheck has errors; production and merges remain forbidden.'
+          exit 1
