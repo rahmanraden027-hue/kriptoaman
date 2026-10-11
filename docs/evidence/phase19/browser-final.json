@@ -1,0 +1,222 @@
+{
+  "timestampUTC": "2026-10-11T08:45:15.888Z",
+  "productionAccess": false,
+  "results": [
+    {
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "scenario": "cached-outage",
+      "status": "PASS",
+      "usableMs": 4514,
+      "layout": {
+        "width": 393,
+        "scrollWidth": 393,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 3935
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 3937
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 3937
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 3937
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    },
+    {
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "scenario": "cold-race",
+      "status": "PASS",
+      "usableMs": 417,
+      "layout": {
+        "width": 393,
+        "scrollWidth": 393,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 229
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 229
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 230
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 230
+        },
+        {
+          "path": "/api/market-snapshot-page?page=1&limit=500",
+          "startedMs": 494
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    },
+    {
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "scenario": "empty-outage",
+      "status": "PASS",
+      "usableMs": 1741,
+      "layout": {
+        "width": 393,
+        "scrollWidth": 393,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 222
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 222
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 222
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 222
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "cached-outage",
+      "status": "PASS",
+      "usableMs": 770,
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 310
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 310
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 310
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 310
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "cold-race",
+      "status": "PASS",
+      "usableMs": 695,
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 286
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 286
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 286
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 286
+        },
+        {
+          "path": "/api/market-snapshot-page?page=1&limit=500",
+          "startedMs": 559
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 5928
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "empty-outage",
+      "status": "PASS",
+      "usableMs": 1756,
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "background": "rgb(5, 11, 22)"
+      },
+      "requests": [
+        {
+          "path": "/api/display-usd-idr",
+          "startedMs": 237
+        },
+        {
+          "path": "/api/market-feed-hot",
+          "startedMs": 237
+        },
+        {
+          "path": "/api/market-hot",
+          "startedMs": 237
+        },
+        {
+          "path": "/api/market-snapshot-page?page=0&limit=500",
+          "startedMs": 238
+        }
+      ],
+      "errors": [],
+      "measurement": "isolated Market component / simulated API, not production latency"
+    }
+  ]
+}

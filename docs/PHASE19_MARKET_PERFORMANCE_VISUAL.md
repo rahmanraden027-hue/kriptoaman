@@ -1,54 +1,77 @@
-# Phase 19A–19E — market performance and visual consistency
+# Phase 19A–19E — candidate verification
 
-Status: PARTIAL. Candidate branch only; no production release or merge.
+Overall: PARTIAL. No merge or production release.
 Branch: phase19-market-performance-visual
+Code tested: a13c6e80c56c700b6f2fdded40c656f9a45e4f42
 Baseline: 8479b55f0bf598b22ed0333f7f3a8eff02e0adaa
+Browser evidence timestamp: 2026-10-11 08:45:15 UTC / 15:45:15 WIB.
 
-## Scope and findings
+## Implemented behavior
 
-19A — PASS (source audit): Market independently starts catalog, hot collector, snapshot fallback and FX reads. It does not await network-health. Catalog page zero precedes the remaining pages; those hydrate in batches of two with generation checks. Previously, catalog cache became available only in an effect after the first render. The browser snapshot fallback could overwrite a newer collector price, and receipt time was exposed as observation time. Missing FX could render a zero IDR price.
+Catalog cache initializes the first React render. Refresh and incremental catalog hydration do not block cached data. Source timestamps remain attached to prices and are persisted without turning receipt time into observation time. Older snapshots cannot overwrite newer prices; the catalog and hot cache also select the newer observation. Invalid/future catalog timestamps are rejected, and cache age updates every 30 seconds.
 
-Endpoint audit: market-hot already provides durable-first cold reads, a 1,800 ms public cold response budget, timestamped archived fallback (up to 365 days), and background refresh. market-snapshot-page uses memory metadata, chunk generation validation, single-flight page builds and edge/rescue cache. Its cold database path has no explicit overall deadline in this handler; the browser has a 12-second request timeout. network-health has a 500 ms durable read budget and a 6,500 ms cold live-response budget, separate from Market rendering. These are source-configured budgets, not measured production latency. No endpoint or database was changed.
+Cache, watchlist and privacy-mode storage failures are tolerated. Missing FX displays a dash. No-data/no-cache now displays “Sumber belum tersedia”, not “Snapshot tersimpan”. Catalog cache writes occur at page zero and once after hydration, and cached authoritative asset totals are restored.
 
-19B — PASS (local behavior tests): validated browser catalog cache initializes the first render. Cache remains available while refresh and incremental catalog hydration run. Old snapshots cannot overwrite newer per-asset observations. Source timestamps are retained across cache persistence; missing/future catalog timestamps are rejected. Snapshot age updates every 30 seconds, and the date is included in the displayed update label. Corrupt/blocked storage is tolerated. Catalog cache writes now occur at page zero and once after hydration instead of after every batch. The authoritative asset count is restored from cache.
+Market background and primary accents use #050B16, #2D8CFF and #D7AF63. Directional green/red and asset identities remain. The chart modal loads lazily. Asset rows render normally; deferred content-visibility was removed after a screenshot exposed a transient blank filtered row. Existing responsive layouts and bottom safe-area remain.
 
-19C — PARTIAL: Market background and blue/gold accent classes use #050B16, #2D8CFF and #D7AF63. Green/red directional price semantics and asset brand colors remain. Existing shared surface styles remain in use; visual consistency across every ecosystem screen is outside this patch. Visual browser approval is pending.
+Vite client declarations are now included in the existing typecheck configuration. checkJs and the full compiler gate remain enabled.
 
-19D — PARTIAL: chart modal is lazy-loaded. Content-visibility was removed from asset rows after a fixture screenshot exposed a transient blank row following search. Existing responsive grid and Android bottom safe-area remain. Missing FX displays a dash. Desktop/Android screenshots, real device testing and scroll/layout acceptance are pending.
+## Audit findings
 
-19E — PARTIAL: lint and build PASS; 885/885 tests PASS, including seven new freshness/cache behavior tests. Typecheck FAIL with 714 baseline errors; baseline and candidate diagnostic output are byte-identical at the recorded measurement. No new typecheck diagnostics detected. The existing jsconfig excludes src/lib from direct inclusion; the new helper has behavior tests.
+Market starts catalog, collector, hot fallback and FX reads independently; it does not await network-health. Catalog page zero precedes remaining pages, hydrated in batches of two with snapshot generation checks.
 
-## Before/after evidence
+market-hot already has durable-first cold reads, a 1,800 ms public cold response budget, timestamped archived fallback up to 365 days, and background refresh. market-snapshot-page has memory metadata, chunk generation validation, single-flight builds and edge/rescue cache. Its cold database path has no explicit overall handler deadline; the browser request timeout is 12 seconds. network-health has a 500 ms durable read budget and a 6,500 ms cold live-response budget, separate from Market rendering. These are configured source budgets, not measured production latency. No endpoint or database was changed.
 
-| Measurement | Before | After |
+## Checks and limits
+
+| Check | Result |
+|---|---|
+| Lint | PASS, local and GitHub Actions |
+| Unit/regression tests | PASS, 885/885 |
+| Build | PASS, local and GitHub Actions |
+| Full typecheck | FAIL, 699 errors; down from 714 after fixing Vite declarations, zero new diagnostics |
+| Android emulation 393×852 | PASS, three API fixture scenarios |
+| Desktop 1440×900 | PASS, three API fixture scenarios |
+| Fixture runtime errors | None |
+| Fixture horizontal overflow | None |
+| Preview HTML /Market | PASS, HTTPS HTTP 200 |
+| Real preview API/DB isolation | Not verified; live API calls withheld |
+| Physical Android, complete app shell, production LCP/INP | Not verified |
+
+The six Playwright cases cover cached outage, empty outage and collector/catalog/archive races. They verify retained stale cache after a failed refresh, missing FX, correct source-unavailable copy, search, incremental rows, no network-health dependency, and unchanged newer prices after a delayed older snapshot. External browser traffic is blocked and API responses are intercepted. This tests the actual Market component in a temporary isolated Vite harness, not a real production backend or the complete authenticated app shell.
+
+The workflow is branch-only, has contents:read, uses no deployment secrets and uploads evidence before enforcing the full typecheck gate. The overall workflow conclusion is FAILURE because the full typecheck gate fails, although the browser step passes. No exception or release approval is implied.
+
+## Before/after performance evidence
+
+| Measurement | Before | Final candidate |
 |---|---:|---:|
-| Cached fixture assets in first React render | 0 | 1 |
+| Cached fixture assets on first React render | 0 | 1 |
 | Loading on first render with valid cache | true | false |
 | Two-hour cache identified stale on first render | false | true |
-| Market chunk bytes | 23,082 | 20,697 |
-| Market chunk gzip bytes | 7,793 | 7,255 |
-| Typecheck errors | 714 | 714 |
+| Market chunk bytes | 23,082 | 20,653 |
+| Market chunk gzip bytes | 7,793 | 7,218 |
+| Full typecheck errors | 714 | 699 |
 
-The first-render measurement uses React server rendering of the actual hook with a one-asset localStorage fixture. It verifies initial state, not browser paint or end-to-end API latency. Chunk measurements compare Vite production builds on the same dependency installation; the Market chunk is about 10.3% smaller (gzip about 6.9%). This does not represent total application transfer size.
+The Market chunk is about 10.5% smaller, gzip about 7.4%. These are Vite bundle measurements on the same dependency installation, not total application transfer size. First-render measurements use the actual hook with a one-asset storage fixture. Browser timings are recorded in browser-final.json, but include development compilation and simulated API delay and are not production latency or LCP. No production before/after latency claim is made.
 
-Evidence: docs/evidence/phase19/measurements.json, lint-final.log, build-final.log and test-summary.log. The cache regression test was updated to recognize lazy initial state rather than requiring the old effect-based cache application; executable first-render tests cover cached, corrupt and blocked storage.
+## Preview and evidence
 
-## QA limitations and release gate
+Cloudflare Pages independently published a branch preview for the tested code commit:
+https://4541f486.kriptoaman.pages.dev/Market
 
-A local Vite server started, but Playwright could not launch because Chromium is unavailable. Browser installation failed with a truncated/invalid download. No browser screenshot, LCP/INP, Android/desktop visual PASS, staging deployment, or externally reachable preview URL is claimed. Production before/after latency cannot be compared because this candidate has not been deployed. No API traffic, transaction or production probe was required for these tests.
+The GitHub Cloudflare Pages check identifies a13c6e8 and reports deployment success. The preview HTML route was verified HTTP 200. Preview data/API behavior was not exercised because separate preview database bindings are not confirmed. No production deployment was requested.
 
-Next gate: fix the pre-existing typecheck failures or obtain an explicit documented exception, then run browser/device QA and staging waterfall measurements before requesting production approval. Do not merge or deploy based on this PARTIAL report.
+GitHub Actions run:
+https://github.com/rahmanraden027-hue/kriptoaman/actions/runs/38125765067
 
-## Safety
+Screenshots, complete logs and results artifact (14-day retention):
+https://github.com/rahmanraden027-hue/kriptoaman/actions/runs/38125765067/artifacts/11696857428
 
-No DNS, genesis, validator, keys, balances, liquidity, blockchain configuration or transaction calls were modified. No production deployment workflow was dispatched. Changes are limited to frontend market presentation, freshness utilities, tests and this evidence report.
+Persistent summaries: docs/evidence/phase19/browser-final.json and continuation.json. measurements.json retains the initial candidate measurement; the table above records the final candidate.
 
-## Continuation — type declarations and branch-only browser QA
+## Remaining release gate
 
-Added Vite client declarations to the existing typecheck inclusion list. Full typecheck errors decreased from 714 to 699; the gate still fails. No checkJs suppression or weakened compiler gate was introduced. Lint and 885 tests pass locally; build was repeated.
+Resolve the 699 pre-existing typecheck errors, verify preview database isolation, then test the full preview app and physical Android behavior before requesting production approval. Broader shared-surface visual consistency remains PARTIAL. The fixture QA PASS does not make the ecosystem or production release PASS.
 
-A new branch-only workflow, Phase 19 Market Candidate QA, runs lint, tests, build, full typecheck and six Playwright cases (393×852 Android emulation and 1440×900 desktop; cached outage, empty outage, and collector/catalog/archive race). It uses a temporary isolated Market harness, records request timing, verifies no horizontal overflow, tests search and incremental rows, and uploads screenshots plus JSON evidence. It intercepts all API reads and blocks external browser traffic. Browser timing is fixture timing, not production performance. The full typecheck gate remains enforced after browser evidence upload.
-
-This is not a public staging deployment. No preview URL exists. Workflow results must be inspected before changing any QA status to PASS.
-
-The first remote QA run revealed harness selector/viewport errors, corrected in 135cd60. A subsequent candidate removes row content-visibility to avoid transient blank filtered rows; screenshot capture waits for two animation frames. Earlier fixture screenshots are diagnostic evidence, not visual approval.
+No DNS, genesis, validator, keys, balances, liquidity, blockchain configuration or transaction calls were modified. No production deployment workflow was dispatched.
