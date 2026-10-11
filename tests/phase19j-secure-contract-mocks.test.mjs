@@ -127,3 +127,23 @@ test('Existing XOR + minimum-length vault unlock is unsafe for production use (a
   assert.match(vault, /masterPassInput\.length\s*<\s*6/);
   assert.doesNotMatch(vault, /AES-GCM|Argon2|scrypt|PBKDF2/);
 });
+
+test('Admin Assets production source keeps role guard, six typed mutation functions and scoped v5 cache refreshes', () => {
+  const source = read('src/pages/AdminPlatformAssets.jsx');
+  assert.match(source, /if \(!user \|\| user\.role !== 'admin'\)/);
+  assert.equal((source.match(/invalidateQueries\(\{ queryKey: \['platformCryptoAddresses'\] \}\)/g) || []).length, 3);
+  assert.equal((source.match(/invalidateQueries\(\{ queryKey: \['platformBankAccounts'\] \}\)/g) || []).length, 3);
+  assert.doesNotMatch(source, /invalidateQueries\(\['platform(?:CryptoAddresses|BankAccounts)'\]\)/);
+  assert.equal((source.match(/mutationFn: \(\/\*\* @type/g) || []).length, 6);
+});
+
+test('Swap ABI readonly typing is compiler-only: required view/read contracts and fail-closed verification remain', () => {
+  const source = read('src/services/zevaryqSwap.js');
+  assert.match(source, /const ROUTER_ABI = \/\*\* @type \{const\} \*\/ \(\[/);
+  assert.match(source, /const ERC20_ABI = \/\*\* @type \{const\} \*\/ \(\[/);
+  for (const fn of ['WETH', 'factory', 'getAmountsOut', 'balanceOf', 'allowance']) {
+    assert.ok(source.includes(`name: '${fn}'`));
+  }
+  assert.match(source, /if \(!config\.verified\) throw new Error/);
+  assert.match(source, /if \(amountIn <= 0n\) throw/);
+});

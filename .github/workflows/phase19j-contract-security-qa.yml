@@ -1,4 +1,4 @@
-name: Phase 19J Contract Mock Safety Gate
+name: Phase 19J Secure SDK and Wallet Contract QA
 on:
   push:
     branches: [phase19j-secure-sdk-wallet-contracts]
@@ -6,20 +6,69 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: phase19j-mocks-${{ github.ref }}
+  group: phase19j-secure-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  isolated-contract-mocks:
+  safety-and-regression:
     if: github.ref == 'refs/heads/phase19j-secure-sdk-wallet-contracts'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
-      - name: Install locked dependencies without scripts
+      - name: Enforce change scope and protect write/signing/vault modules
+        run: |
+          set -euo pipefail
+          mkdir -p phase19j-evidence
+          git diff --check 5144e607ae8a1654314d81b0224cf0137d17950a HEAD
+          git diff --name-only 5144e607ae8a1654314d81b0224cf0137d17950a HEAD > phase19j-evidence/changed.txt
+          node .github/scripts/phase19j-scope-guard.mjs phase19j-evidence/changed.txt | tee phase19j-evidence/scope.json
+          git diff --quiet 5144e607ae8a1654314d81b0224cf0137d17950a HEAD -- src/pages/SecureVault.jsx src/pages/KAMTransactionLab.jsx src/components/web3/Web3Provider.jsx src/components/zevaryq-wallet/ZevaryqSwap.jsx
+      - name: Install locked dependencies, no lifecycle scripts
         run: npm ci --ignore-scripts
-      - name: Isolated mocks without live account, provider, API or broadcast
-        run: node --test tests/phase19j-secure-contract-mocks.test.mjs
+      - name: Mock contracts first (no wallet, no external API)
+        run: |
+          set -euo pipefail
+          node --test tests/phase19j-secure-contract-mocks.test.mjs 2>&1 | tee phase19j-evidence/contract-mocks.log
+      - name: Lint, full tests and build
+        run: |
+          set -euo pipefail
+          npm run lint 2>&1 | tee phase19j-evidence/lint.log
+          npm test 2>&1 | tee phase19j-evidence/tests.log
+          npm run build 2>&1 | tee phase19j-evidence/build.log
+      - name: Collect full TypeScript diagnostics
+        id: typecheck
+        shell: bash
+        run: |
+          set +e
+          npm run typecheck > phase19j-evidence/typecheck.log 2>&1
+          rc=$?
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          node .github/scripts/phase19f-typecheck-report.mjs phase19j-evidence/typecheck.log phase19j-evidence/summary.json
+      - name: Install isolated Chromium
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: QA Market Android-sized and desktop fixtures
+        run: |
+          mkdir -p phase19-browser-evidence
+          node .github/scripts/phase19-market-browser.mjs
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase19j-secure-${{ github.sha }}
+          path: |
+            phase19j-evidence/
+            phase19-browser-evidence/
+          retention-days: 14
+      - name: Full typecheck release blocker
+        if: always() && steps.typecheck.outputs.exit_code != '0'
+        run: |
+          echo 'Full typecheck still fails; no merge or production release.'
+          exit 1
