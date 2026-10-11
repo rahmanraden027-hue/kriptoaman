@@ -1,0 +1,55 @@
+name: Phase 19 Market Candidate QA
+on:
+  push:
+    branches: [phase19-market-performance-visual]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase19-market-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate-qa:
+    if: github.ref == 'refs/heads/phase19-market-performance-visual'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Lint, test and build candidate
+        run: |
+          set -euo pipefail
+          mkdir -p phase19-browser-evidence
+          npm run lint 2>&1 | tee phase19-browser-evidence/lint.log
+          npm test 2>&1 | tee phase19-browser-evidence/test.log
+          npm run build 2>&1 | tee phase19-browser-evidence/build.log
+      - name: Record full typecheck result without blocking browser evidence
+        id: types
+        shell: bash
+        run: |
+          set +e
+          npm run typecheck > phase19-browser-evidence/typecheck.log 2>&1
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+      - name: Install isolated browser tooling
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Market Android and desktop fixture QA
+        run: node .github/scripts/phase19-market-browser.mjs
+      - name: Preserve evidence even when a gate fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase19-market-candidate-${{ github.sha }}
+          path: phase19-browser-evidence/
+          retention-days: 14
+      - name: Enforce full typecheck gate
+        if: always() && steps.types.outputs.exit_code != '0'
+        run: |
+          echo 'Typecheck did not pass; this candidate remains PARTIAL and is not release approval.'
+          exit 1

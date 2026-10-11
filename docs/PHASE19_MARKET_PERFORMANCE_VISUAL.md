@@ -42,3 +42,11 @@ Next gate: fix the pre-existing typecheck failures or obtain an explicit documen
 ## Safety
 
 No DNS, genesis, validator, keys, balances, liquidity, blockchain configuration or transaction calls were modified. No production deployment workflow was dispatched. Changes are limited to frontend market presentation, freshness utilities, tests and this evidence report.
+
+## Continuation — type declarations and branch-only browser QA
+
+Added Vite client declarations to the existing typecheck inclusion list. Full typecheck errors decreased from 714 to 699; the gate still fails. No checkJs suppression or weakened compiler gate was introduced. Lint and 885 tests pass locally; build was repeated.
+
+A new branch-only workflow, Phase 19 Market Candidate QA, runs lint, tests, build, full typecheck and six Playwright cases (393×852 Android emulation and 1440×900 desktop; cached outage, empty outage, and collector/catalog/archive race). It uses a temporary isolated Market harness, records request timing, verifies no horizontal overflow, tests search and incremental rows, and uploads screenshots plus JSON evidence. It intercepts all API reads and blocks external browser traffic. Browser timing is fixture timing, not production performance. The full typecheck gate remains enforced after browser evidence upload.
+
+This is not a public staging deployment. No preview URL exists. Workflow results must be inspected before changing any QA status to PASS.
