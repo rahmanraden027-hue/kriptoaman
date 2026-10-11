@@ -5,6 +5,7 @@ import GlobalLandingStyles from '@/components/landing/GlobalLandingStyles';
 import KriptoAmanLogo from '@/components/brand/KriptoAmanLogo';
 import { useLanguage } from '@/lib/LanguageContext';
 
+/** @type {Array<[import('lucide-react').LucideIcon, string, string]>} */
 const features = [
   [Radar, 'Live market monitoring', 'Track prices and market movements from connected public data providers.'],
   [ShieldCheck, 'Transaction verification', 'Review blockchain transaction status through supported explorers.'],

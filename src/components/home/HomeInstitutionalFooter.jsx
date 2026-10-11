@@ -46,6 +46,7 @@ const COPY = {
   },
 };
 
+/** @type {Array<[keyof typeof COPY.id, string, import('lucide-react').LucideIcon]>} */
 const PRODUCT_LINKS = [
   ['about', '/AboutUs', Info],
   ['privacy', '/PrivacyPolicy', ShieldCheck],

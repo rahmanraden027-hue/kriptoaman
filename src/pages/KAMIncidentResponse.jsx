@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, DatabaseBackup, Network, ServerCog, ShieldAlert } from 'lucide-react';
 
+/** @type {Array<[string, string, import('lucide-react').LucideIcon]>} */
 const scenarios = [
   ['RPC unavailable', 'Confirm whether the protected public gateway or the origin/sentry is affected. Do not expose validator RPC as an emergency shortcut. Keep sensitive namespaces blocked.', Network],
   ['Explorer lag', 'Compare explorer head to authoritative RPC block height. If lag exceeds the operational threshold, treat explorer as degraded while keeping chain health separate.', ServerCog],

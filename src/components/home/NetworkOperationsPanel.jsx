@@ -34,6 +34,7 @@ function Sparkline({ values, suffix = '', tone = 'cyan' }) {
   );
 }
 
+/** @param {{ icon: React.ComponentType<any>, label: string, value: React.ReactNode, note?: React.ReactNode, children?: React.ReactNode, tone?: 'cyan' | 'emerald' | 'amber' | 'violet' }} props */
 function OpsCard({ icon: Icon, label, value, note, children, tone = 'cyan' }) {
   const toneClass = tone === 'emerald'
     ? 'text-emerald-300'
