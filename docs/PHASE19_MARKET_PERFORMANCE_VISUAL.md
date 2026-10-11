@@ -14,7 +14,7 @@ Endpoint audit: market-hot already provides durable-first cold reads, a 1,800 ms
 
 19C — PARTIAL: Market background and blue/gold accent classes use #050B16, #2D8CFF and #D7AF63. Green/red directional price semantics and asset brand colors remain. Existing shared surface styles remain in use; visual consistency across every ecosystem screen is outside this patch. Visual browser approval is pending.
 
-19D — PARTIAL: chart modal is lazy-loaded, and offscreen Market rows use content-visibility with a reserved intrinsic height. Existing responsive grid and Android bottom safe-area remain. Missing FX displays a dash. Desktop/Android screenshots, real device testing and scroll/layout acceptance are pending.
+19D — PARTIAL: chart modal is lazy-loaded. Content-visibility was removed from asset rows after a fixture screenshot exposed a transient blank row following search. Existing responsive grid and Android bottom safe-area remain. Missing FX displays a dash. Desktop/Android screenshots, real device testing and scroll/layout acceptance are pending.
 
 19E — PARTIAL: lint and build PASS; 885/885 tests PASS, including seven new freshness/cache behavior tests. Typecheck FAIL with 714 baseline errors; baseline and candidate diagnostic output are byte-identical at the recorded measurement. No new typecheck diagnostics detected. The existing jsconfig excludes src/lib from direct inclusion; the new helper has behavior tests.
 
@@ -50,3 +50,5 @@ Added Vite client declarations to the existing typecheck inclusion list. Full ty
 A new branch-only workflow, Phase 19 Market Candidate QA, runs lint, tests, build, full typecheck and six Playwright cases (393×852 Android emulation and 1440×900 desktop; cached outage, empty outage, and collector/catalog/archive race). It uses a temporary isolated Market harness, records request timing, verifies no horizontal overflow, tests search and incremental rows, and uploads screenshots plus JSON evidence. It intercepts all API reads and blocks external browser traffic. Browser timing is fixture timing, not production performance. The full typecheck gate remains enforced after browser evidence upload.
 
 This is not a public staging deployment. No preview URL exists. Workflow results must be inspected before changing any QA status to PASS.
+
+The first remote QA run revealed harness selector/viewport errors, corrected in 135cd60. A subsequent candidate removes row content-visibility to avoid transient blank filtered rows; screenshot capture waits for two animation frames. Earlier fixture screenshots are diagnostic evidence, not visual approval.

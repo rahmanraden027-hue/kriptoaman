@@ -333,7 +333,6 @@ export default function Market({ compact = false }) {
             return (
               <div
                 key={c.id}
-                style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 76px' }}
                 title={d?.observedAt ? new Date(d.observedAt).toLocaleString() : updatedLabel || text.sourceUnavailable}
                 className="group flex items-center gap-3 ka-surface ka-surface-hover px-3.5 py-3.5 cursor-pointer"
                 onClick={() => setChartCoin(c)}

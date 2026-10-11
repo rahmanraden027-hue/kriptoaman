@@ -103,6 +103,7 @@ createRoot(document.getElementById('root')).render(<LanguageProvider><Market/></
         assert.equal(layout.background, 'rgb(5, 11, 22)');
         assert.deepEqual(errors, [], 'runtime errors');
         assert.ok(!requests.some(request => request.path.includes('network-health')), 'Market should not wait on network-health');
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await page.screenshot({ path: `${output}/${scenario}-${viewport.width}.png`, fullPage: true });
         results.push({ viewport, scenario, status: 'PASS', usableMs, layout, requests, errors, measurement: 'isolated Market component / simulated API, not production latency' });
       } catch (error) {
