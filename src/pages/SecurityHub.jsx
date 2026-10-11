@@ -68,6 +68,7 @@ function Card({ icon: Icon, title, sub, children }) {
   );
 }
 
+/** @param {{ icon: React.ComponentType<any>, label: string, ok: boolean, pending?: boolean, loading?: boolean, onClick?: () => void, link?: string, text: Record<string, string> }} props */
 function MiniStat({ icon: Icon, label, ok, pending, loading, onClick, link, text }) {
   const status = pending ? text.developing : loading ? text.checking : ok ? text.active : text.readyEnable;
   const inner = (

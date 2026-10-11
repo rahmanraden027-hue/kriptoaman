@@ -36,6 +36,7 @@ export default function AdvancedBacktestingOptions({ onOptionsChange }) {
     monteCarloEnabled, monteCarloSimulations, marketRegime, economicCondition
   ]);
 
+  /** @param {{ title: React.ReactNode, icon: React.ReactNode, children: React.ReactNode, id: string, badge?: React.ReactNode }} props */
   const ExpandableSection = ({ title, icon, children, id, badge }) => (
     <div className="border border-slate-700/40 rounded-lg overflow-hidden">
       <button

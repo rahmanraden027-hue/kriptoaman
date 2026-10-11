@@ -156,6 +156,7 @@ export default function useZevaryqSurface() {
           })
         : null;
 
+    /** @type {(typeof DATA_STATE)[keyof typeof DATA_STATE]} */
     let networkState = DATA_STATE.CHECKING;
     if (!networkResult.checking || !onChainResult.checking) {
       if (networkStatusUsable) networkState = syncStatus === 'synced' ? DATA_STATE.LIVE : DATA_STATE.VERIFIED;

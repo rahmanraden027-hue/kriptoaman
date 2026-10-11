@@ -83,6 +83,7 @@ export default function HomeMarketOverview() {
     ? new Date(data.fearUpdated * 1000).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })
     : '--';
 
+  /** @param {{ label: string, value: React.ReactNode, sub?: React.ReactNode, up?: boolean }} props */
   const Stat = ({ label, value, sub, up }) => (
     <div className="rounded-2xl bg-[#0b1410]/60 border border-ka-card-border p-3">
       <p className="ka-muted text-[11px] font-semibold uppercase tracking-wide">{label}</p>

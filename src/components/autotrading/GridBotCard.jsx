@@ -7,6 +7,7 @@ import {
 
 const EXCHANGE_LOGOS = { binance: '🟡', bybit: '🟠', okx: '⚫' };
 
+/** @param {{ label: string, value: React.ReactNode, sub?: React.ReactNode }} props */
 function StatBox({ label, value, sub }) {
   return (
     <div className="bg-slate-900/50 rounded-xl p-3 text-center border border-slate-700/30">

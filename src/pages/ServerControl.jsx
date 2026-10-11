@@ -53,6 +53,7 @@ function Accordion({ title, icon: Icon, color = 'blue', badge, children }) {
   );
 }
 
+/** @param {{ ok?: boolean, text: React.ReactNode }} props */
 function Rule({ ok, text }) {
   return (
     <div className={`flex items-start gap-3 px-3 py-2.5 rounded-xl text-xs ${ok ? 'bg-green-500/5 border border-green-500/15 text-green-200' : 'bg-red-500/5 border border-red-500/15 text-red-300'}`}>
