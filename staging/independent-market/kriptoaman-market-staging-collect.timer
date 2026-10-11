@@ -1,0 +1,10 @@
+[Unit]
+Description=Five-minute staging collector timer
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+Unit=kriptoaman-market-staging-collect.service
+
+[Install]
+WantedBy=timers.target
