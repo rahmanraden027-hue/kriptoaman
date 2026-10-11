@@ -109,7 +109,7 @@ export default function Market({ compact = false }) {
   });
   const hotFeedState = connected ? DATA_STATE.LIVE : DATA_STATE.UNAVAILABLE;
   const marketAvailable = marketState !== DATA_STATE.UNAVAILABLE;
-  const sourceLabel = {
+  const sourceLabel = !dataAvailable ? text.sourceUnavailable : {
     'kriptoaman-market-db': language === 'en' ? 'KriptoAman Market DB · Snapshot' : 'Database Pasar KriptoAman · Snapshot',
     'kriptoaman-cache': text.cachedSource,
     cache: text.cachedSource,

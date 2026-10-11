@@ -79,6 +79,7 @@ createRoot(document.getElementById('root')).render(<LanguageProvider><Market/></
           await page.getByText('BTC', { exact: true }).first().waitFor();
         } else {
           await page.waitForFunction(() => document.querySelector('[data-market-snapshot-state]')?.dataset.marketSnapshotState === 'UNAVAILABLE');
+          assert.ok(await page.getByText('Sumber belum tersedia', { exact: true }).count(), 'empty outage must not claim a saved snapshot');
         }
         const usableMs = Date.now() - started;
         assert.equal(await page.getByText(/^Rp 0(?:[.,\s]|$)/).count(), 0, 'missing FX must not show zero price');
