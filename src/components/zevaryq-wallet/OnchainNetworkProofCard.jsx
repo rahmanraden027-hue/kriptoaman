@@ -46,10 +46,13 @@ export default function OnchainNetworkProofCard({ network }) {
   }, [refresh]);
 
   const data = proof.data;
+  const gateway = network?.data?.rpc === 'connected' &&
+    Number.isSafeInteger(network?.data?.blockNumber) && network.data.blockNumber >= 0
+      ? network.data : null;
   const verified = proof.phase === 'success' && data?.chainId === 22028 &&
     data.freshness === 'FRESH' && proof.movement !== 'REGRESSION';
-  const serverHead = Number(network?.data?.blockNumber);
-  const serverDiff = data && Number.isSafeInteger(serverHead)
+  const serverHead = Number(gateway?.blockNumber);
+  const serverDiff = data && gateway && Number.isSafeInteger(serverHead)
     ? Math.abs(Number(data.blockNumber) - serverHead) : null;
   const rpcCrossCheck = serverDiff == null ? 'Not available'
     : serverDiff > 25 ? 'Height difference >25' : 'Height difference ' + serverDiff;
@@ -70,15 +73,19 @@ export default function OnchainNetworkProofCard({ network }) {
       </div>
       <p role="status" aria-live="polite" className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${verified ? 'border-emerald-400/25 bg-emerald-400/5 text-emerald-300' : 'border-amber-400/25 bg-amber-400/5 text-amber-200'}`}>
         {verified ? <ShieldCheck className="h-4 w-4 shrink-0"/> : <CircleAlert className="h-4 w-4 shrink-0"/>}
-        {proof.phase === 'loading' ? 'Checking block evidence…'
-          : verified ? 'Chain 22028 — fresh RPC block observed'
-            : proof.phase === 'error' ? 'On-chain verification unavailable'
-              : 'On-chain evidence needs attention'}
+        {proof.phase === 'loading' ? 'Checking independent RPC proof…'
+          : verified ? 'Chain 22028 — fresh independent RPC block observed'
+            : gateway ? 'Gateway block verified · independent proof unavailable'
+              : proof.phase === 'error' ? 'On-chain verification unavailable'
+                : 'On-chain evidence needs attention'}
       </p>
       {proof.error && <p role="alert" className="mt-2 text-xs text-amber-200">{proof.error}</p>}
       <dl className="mt-4 grid grid-cols-2 gap-2">
-        <EvidenceTile label="Chain ID" value={data?.chainId ?? '—'} note="Verified from eth_chainId"/>
-        <EvidenceTile label="Block height" value={data?.blockNumber ? Number(data.blockNumber).toLocaleString('id-ID') : '—'} note="Latest observed block"/>
+        <EvidenceTile label="Chain ID" value={data?.chainId ?? (gateway ? ZEVARYQ.chainId : '—')}
+          note={data ? 'Direct eth_chainId' : gateway ? 'Verified gateway report' : 'Not verified'}/>
+        <EvidenceTile label="Block height" value={data?.blockNumber ? Number(data.blockNumber).toLocaleString('id-ID')
+          : gateway ? gateway.blockNumber.toLocaleString('id-ID') : '—'}
+          note={data ? 'Direct RPC block' : gateway ? 'Verified gateway block' : 'Not available'}/>
         <EvidenceTile label="Block hash" value={compact(data?.blockHash)} note="From eth_getBlockByNumber"/>
         <EvidenceTile label="Block timestamp" value={data?.blockTimestamp ? new Date(data.blockTimestamp).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—'} note="Block time, not server time"/>
         <EvidenceTile label="RPC sync flag" value={data?.sync ?? '—'} note="Does not prove QBFT finality"/>
@@ -91,14 +98,17 @@ export default function OnchainNetworkProofCard({ network }) {
         <EvidenceTile label="Gateway cross-check" value={rpcCrossCheck} note="Height alone is not proof of same fork"/>
       </dl>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#9FB3C8]">
-        <p>Checked: {data?.observedAt ? new Date(data.observedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : 'Unavailable'}</p>
-        <a href={data?.blockNumber ? `${ZEVARYQ.explorer}/block/${data.blockNumber}` : ZEVARYQ.explorer}
+        <p>Checked: {data?.observedAt ? new Date(data.observedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+          : gateway?.checkedAt?.toLocaleString?.('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' || 'Unavailable'}</p>
+        <a href={data?.blockNumber || gateway?.blockNumber
+          ? `${ZEVARYQ.explorer}/block/${data?.blockNumber || gateway.blockNumber}` : ZEVARYQ.explorer}
           target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-[#7CC7FF]">
           Open Explorer <ArrowUpRight className="h-3.5 w-3.5"/>
         </a>
       </div>
       <p className="mt-3 text-[11px] leading-5 text-[#9FB3C8]">
-        Sumber: {ZEVARYQ.rpc}. Block hash and timestamp are RPC observations, not proof that all QBFT validators are healthy.
+        Direct RPC: {ZEVARYQ.rpc}. Fallback block height, when labeled, comes from the verified first-party gateway.
+        Block hash and timestamp are independent RPC observations, not proof that all QBFT validators are healthy.
         Token symbols/logos do not establish issuer backing or swap liquidity. Real Swap remains separately gated.
       </p>
     </section>
