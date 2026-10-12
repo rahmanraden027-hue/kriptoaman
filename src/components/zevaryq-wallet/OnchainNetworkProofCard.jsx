@@ -19,6 +19,7 @@ export default function OnchainNetworkProofCard({ network }) {
   const requestId = useRef(0);
   const priorHeight = useRef(null);
   const [proof, setProof] = useState({ phase: 'loading', data: null, error: '', movement: 'UNVERIFIED' });
+  const [expanded, setExpanded] = useState(false);
 
   const refresh = useCallback(async () => {
     const id = ++requestId.current;
@@ -99,6 +100,12 @@ export default function OnchainNetworkProofCard({ network }) {
         <EvidenceTile label="Block height" value={data?.blockNumber ? Number(data.blockNumber).toLocaleString('id-ID')
           : gateway ? gateway.blockNumber.toLocaleString('id-ID') : '—'}
           note={data ? 'Direct RPC block' : gateway ? 'Verified gateway block' : 'Not available'}/>
+      </dl>
+      <button type="button" className="mt-3 min-h-11 w-full rounded-xl border border-[#1A3A59] bg-[#0B1E2F] px-4 text-xs font-bold text-[#F2C86B]"
+        aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+        {expanded ? 'Hide technical evidence' : 'View block hash, Explorer and sync evidence'}
+      </button>
+      {expanded && <dl className="mt-3 grid grid-cols-2 gap-2">
         <EvidenceTile label="Block hash" value={compact(data?.blockHash)} note="From eth_getBlockByNumber"/>
         <EvidenceTile label="Block timestamp" value={data?.blockTimestamp ? new Date(data.blockTimestamp).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : '—'} note="Block time, not server time"/>
         <EvidenceTile label="RPC sync flag" value={data?.sync ?? '—'} note="Does not prove QBFT finality"/>
@@ -109,7 +116,7 @@ export default function OnchainNetworkProofCard({ network }) {
         <EvidenceTile label="Explorer head" value={data?.explorer?.blockNumber?.toLocaleString('id-ID') ?? '—'}
           note={data?.explorer?.state || 'Independent indexing not checked'}/>
         <EvidenceTile label="Gateway cross-check" value={rpcCrossCheck} note="Height alone is not proof of same fork"/>
-      </dl>
+      </dl>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#9FB3C8]">
         <p>Checked: {data?.observedAt ? new Date(data.observedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
           : gateway?.checkedAt ? gateway.checkedAt.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
