@@ -1,0 +1,56 @@
+# Phase 21T — branch-only test gate; does not deploy, sign, connect to private RPC, or mutate chain.
+name: Phase 21T ZEVARYQ Identity Tests
+
+on:
+  push:
+    branches:
+      - phase21t-zevaryq-identity-contract-gates-20261013
+    paths:
+      - '.github/workflows/phase21t-identity-test-only.yml'
+      - '.github/workflows/kam-explorer-v2-deploy.yml'
+      - 'examples/kam-dapp-starter/**'
+      - 'src/components/zevaryq-wallet/ZevaryqSwap.jsx'
+      - 'tests/kam-dapp-starter.test.mjs'
+      - 'tests/phase21t-zevaryq-identity-gates.test.mjs'
+      - 'tests/zevaryq-universal-wallet-swap.test.mjs'
+      - 'tests/kam-explorer-v2-dashboard.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  identity-regression:
+    if: github.ref == 'refs/heads/phase21t-zevaryq-identity-contract-gates-20261013'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout isolated branch without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Node 24 (test runtime only)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check onboarding module syntax
+        run: node --check examples/kam-dapp-starter/kam-network.js
+      - name: Run targeted identity, wallet and Explorer regression tests
+        run: |
+          node --test \
+            tests/kam-dapp-starter.test.mjs \
+            tests/phase21t-zevaryq-identity-gates.test.mjs \
+            tests/zevaryq-universal-wallet-swap.test.mjs \
+            tests/kam-explorer-v2-dashboard.test.mjs
+      - name: Confirm production and transaction gates remain locked
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const lock = JSON.parse(readFileSync('release/phase13-production-stability-lock.json', 'utf8'));
+          assert.equal(lock.releaseLock.enabled, true);
+          assert.equal(lock.protectedInvariants.chainId, 22028);
+          assert.equal(lock.protectedInvariants.nativeSymbol, 'ZVQ');
+          assert.equal(lock.protectedInvariants.commercialLaunchEnabled, false);
+          console.log('PHASE21T_SAFE_BRANCH_GATE=PASS');
+          NODE
