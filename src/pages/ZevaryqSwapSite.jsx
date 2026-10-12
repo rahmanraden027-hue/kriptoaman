@@ -7,6 +7,7 @@ import ZevaryqSwap from '@/components/zevaryq-wallet/ZevaryqSwap';
 import { getZevaryqSwapConfiguration } from '@/services/zevaryqSwap';
 import { fetchZevaryqDexEvidence, ZEVARYQ_DEX_RECORDED } from '@/services/zevaryqDexObservatory';
 import { ZEVARYQ } from '@/theme/zevaryqWallet';
+import { canPreviewRecordedZvqSwap } from '@/services/zevaryqSwapEvidencePolicy';
 import './ZevaryqWallet.css';
 
 const shortAddress = (address) => address ? address.slice(0, 8) + '…' + address.slice(-6) : '—';
@@ -56,20 +57,9 @@ export default function ZevaryqSwapSite() {
   const data = evidence.data;
   const registry = getZevaryqSwapConfiguration();
   const executionApproved = import.meta.env.VITE_ZEVARYQ_SWAP_EXECUTION_APPROVED === 'true';
-  const canReadQuote = Boolean(
-    evidence.phase === 'success' &&
-    data?.status === 'ONCHAIN_OBSERVED' &&
-    data?.bindingsMatch &&
-    registry.router?.toLowerCase() === ZEVARYQ_DEX_RECORDED.router.toLowerCase() &&
-    registry.wzvq?.toLowerCase() === ZEVARYQ_DEX_RECORDED.wzvq.toLowerCase() &&
-    data?.pairs?.some((pair) => {
-      if (!pair.hasReserves || !registry.configured) return false;
-      const poolTokens = [pair.token0.toLowerCase(), pair.token1.toLowerCase()];
-      return poolTokens.includes(ZEVARYQ_DEX_RECORDED.wzvq.toLowerCase()) &&
-        registry.tokens.some((token) => poolTokens.includes(token.address.toLowerCase()));
-    }) &&
-    registry.configured
-  );
+  const canReadQuote = canPreviewRecordedZvqSwap({
+    phase: evidence.phase, evidence: data, registry, recorded: ZEVARYQ_DEX_RECORDED,
+  });
   const onChainOk = data?.status === 'ONCHAIN_OBSERVED';
   const observationLabel = evidence.phase === 'error'
     ? 'RPC UNAVAILABLE'
