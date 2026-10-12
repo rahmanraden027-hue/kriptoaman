@@ -2,6 +2,17 @@
 name: Phase 21T ZEVARYQ Identity Tests
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase21t-identity-test-only.yml'
+      - '.github/workflows/kam-explorer-v2-deploy.yml'
+      - 'examples/kam-dapp-starter/**'
+      - 'src/components/zevaryq-wallet/ZevaryqSwap.jsx'
+      - 'tests/kam-dapp-starter.test.mjs'
+      - 'tests/phase21t-zevaryq-identity-gates.test.mjs'
+      - 'tests/zevaryq-universal-wallet-swap.test.mjs'
+      - 'tests/kam-explorer-v2-dashboard.test.mjs'
   push:
     branches:
       - phase21t-zevaryq-identity-contract-gates-20261013
@@ -21,7 +32,7 @@ permissions:
 
 jobs:
   identity-regression:
-    if: github.ref == 'refs/heads/phase21t-zevaryq-identity-contract-gates-20261013'
+    if: (github.event_name == 'pull_request' && github.head_ref == 'phase21t-zevaryq-identity-contract-gates-20261013') || (github.event_name == 'push' && github.ref == 'refs/heads/phase21t-zevaryq-identity-contract-gates-20261013')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
