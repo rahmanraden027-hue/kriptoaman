@@ -34,7 +34,9 @@ test('swap site fails closed when there is no verified live pool or token regist
   ]);
   assert.match(page, /canPreviewRecordedZvqSwap/);
   assert.match(page, /ZEVARYQ_DEX_RECORDED/);
-  assert.match(page, /registry\.configured/);
+  const policy = await read('src/services/zevaryqSwapEvidencePolicy.js');
+  assert.match(policy, /registry\?\.configured/);
+  assert.match(policy, /evidence\?\.fresh !== true/);
   assert.match(page, /phase: evidence\.phase, evidence: data, registry/);
   assert.match(page, /Routes unavailable — not simulated/);
   assert.match(page, /\{canReadQuote && <ZevaryqSwap/);
