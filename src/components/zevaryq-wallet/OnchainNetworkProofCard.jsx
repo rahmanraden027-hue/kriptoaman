@@ -42,7 +42,20 @@ export default function OnchainNetworkProofCard({ network }) {
   useEffect(() => {
     mounted.current = true;
     void refresh();
-    return () => { mounted.current = false; requestId.current += 1; };
+    // Conservative read-only refresh cadence; avoid public-RPC load offscreen.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 120_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      mounted.current = false;
+      requestId.current += 1;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [refresh]);
 
   const data = proof.data;
