@@ -55,10 +55,13 @@ export default function ZevaryqSwapSite() {
 
   const data = evidence.data;
   const registry = getZevaryqSwapConfiguration();
+  const executionApproved = import.meta.env.VITE_ZEVARYQ_SWAP_EXECUTION_APPROVED === 'true';
   const canReadQuote = Boolean(
     evidence.phase === 'success' &&
     data?.status === 'ONCHAIN_OBSERVED' &&
     data?.bindingsMatch &&
+    registry.router?.toLowerCase() === ZEVARYQ_DEX_RECORDED.router.toLowerCase() &&
+    registry.wzvq?.toLowerCase() === ZEVARYQ_DEX_RECORDED.wzvq.toLowerCase() &&
     data?.pairs?.some((pair) => {
       if (!pair.hasReserves || !registry.configured) return false;
       const poolTokens = [pair.token0.toLowerCase(), pair.token1.toLowerCase()];
@@ -224,7 +227,7 @@ export default function ZevaryqSwapSite() {
                   : 'A fresh Chain 22028 block, matching Router/Factory/WZVQ contracts, a registered token and a real non-zero reserve pool are all required.'}
               </p>
               <p className="mt-3 text-xs font-bold text-[#F2C86B]">
-                Wallet signing: {web3?.readOnlyRelease ? 'LOCKED BY RELEASE GATE' : 'User confirmation required'}
+                Wallet signing: {web3?.readOnlyRelease || !executionApproved ? 'LOCKED BY RELEASE GATE' : 'User confirmation required'}
               </p>
             </section>
             {canReadQuote && <ZevaryqSwap web3={web3} onConnect={() => setShowConnector(true)}/>}
