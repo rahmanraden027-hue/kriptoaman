@@ -27,7 +27,8 @@ const normalized = (address) => typeof address === 'string' ? address.toLowerCas
  * Execution is separately forbidden unless its service-level release gate passes.
  */
 export function canPreviewRecordedZvqSwap({ phase, evidence, registry, recorded }) {
-  if (phase !== 'success' || evidence?.status !== 'ONCHAIN_OBSERVED' || !evidence?.bindingsMatch) return false;
+  if (phase !== 'success' || Number(evidence?.chainId) !== 22028 || evidence?.fresh !== true ||
+    evidence?.status !== 'ONCHAIN_OBSERVED' || !evidence?.bindingsMatch) return false;
   if (!registry?.configured || !Array.isArray(registry.tokens)) return false;
   const wrapped = normalized(recorded?.wzvq);
   if (!wrapped ||
