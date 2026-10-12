@@ -1,5 +1,6 @@
 import { createPublicClient, defineChain, http, isAddress } from 'viem';
 import { ZEVARYQ } from '@/theme/zevaryqWallet';
+import { assessZvqBlockTime } from './zevaryqSwapEvidencePolicy';
 
 // Historical contract addresses from the reviewed 2026-09-28 post-deployment
 // verification workflow. These are observations, NOT proof of a current
@@ -78,11 +79,9 @@ export async function fetchZevaryqDexEvidence() {
 
   const block = await client.getBlock({ blockTag: 'latest' });
   const lastBlockTime = Number(block.timestamp) * 1000;
-  const blockAgeMillis = Date.now() - lastBlockTime;
-  const ageSeconds = Math.floor(blockAgeMillis / 1000);
-  // Future-dated blocks and old blocks must never be represented as fresh.
-  const fresh = Number.isFinite(blockAgeMillis) && blockAgeMillis >= -30_000 && blockAgeMillis <= 120_000;
-  const futureTimestamp = blockAgeMillis < -30_000;
+  // Deterministic freshness check: old or future-dated blocks fail closed.
+  const blockTime = assessZvqBlockTime(block.timestamp, Date.now());
+  const { ageSeconds, fresh } = blockTime;
   const [wrappedCode, factoryCode, routerCode] = await Promise.all([
     client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.wzvq, blockNumber: block.number }),
     client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.factory, blockNumber: block.number }),
@@ -127,7 +126,7 @@ export async function fetchZevaryqDexEvidence() {
   const pairs = await Promise.all(addresses.map((address, i) => readPair(address, i, block.number)));
   return {
     ...common,
-    status: futureTimestamp ? 'FUTURE_BLOCK_TIMESTAMP' : !fresh ? 'STALE_BLOCK' : 'ONCHAIN_OBSERVED',
+    status: blockTime.status,
     bindingsMatch, pairCount: pairCount.toString(), pairs,
   };
 }
