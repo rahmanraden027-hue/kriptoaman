@@ -59,7 +59,12 @@ export default function ZevaryqSwapSite() {
     evidence.phase === 'success' &&
     data?.status === 'ONCHAIN_OBSERVED' &&
     data?.bindingsMatch &&
-    data?.pairs?.some((pair) => pair.hasReserves) &&
+    data?.pairs?.some((pair) => {
+      if (!pair.hasReserves || !registry.configured) return false;
+      const poolTokens = [pair.token0.toLowerCase(), pair.token1.toLowerCase()];
+      return poolTokens.includes(ZEVARYQ_DEX_RECORDED.wzvq.toLowerCase()) &&
+        registry.tokens.some((token) => poolTokens.includes(token.address.toLowerCase()));
+    }) &&
     registry.configured
   );
   const onChainOk = data?.status === 'ONCHAIN_OBSERVED';
@@ -212,7 +217,7 @@ export default function ZevaryqSwapSite() {
                 <ShieldCheck className="h-5 w-5 text-[#F2C86B]"/>
                 <p className="zv-label">Swap execution gate</p>
               </div>
-              <h2 className="mt-2 text-xl font-black">{canReadQuote ? 'Verified-registry quote available' : 'Trading not enabled'}</h2>
+              <h2 className="mt-2 text-xl font-black">{canReadQuote ? 'Eligible on-chain quote detected' : 'Trading not enabled'}</h2>
               <p className="mt-2 text-sm leading-6 text-[#9FB3C8]">
                 {canReadQuote
                   ? 'Only live router quotes for explicitly registered Chain 22028 token contracts can be previewed. Signing still requires a separate production authorization and user confirmation.'
