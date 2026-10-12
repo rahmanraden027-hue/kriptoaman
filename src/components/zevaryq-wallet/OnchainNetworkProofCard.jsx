@@ -99,7 +99,8 @@ export default function OnchainNetworkProofCard({ network }) {
       </dl>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#9FB3C8]">
         <p>Checked: {data?.observedAt ? new Date(data.observedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
-          : gateway?.checkedAt?.toLocaleString?.('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' || 'Unavailable'}</p>
+          : gateway?.checkedAt ? gateway.checkedAt.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+            : 'Unavailable'}</p>
         <a href={data?.blockNumber || gateway?.blockNumber
           ? `${ZEVARYQ.explorer}/block/${data?.blockNumber || gateway.blockNumber}` : ZEVARYQ.explorer}
           target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-[#7CC7FF]">
