@@ -43,6 +43,10 @@ test('ZEVARYQ native swap is fail-closed and uses verified Chain 22028 contracts
   assert.match(service, /waitForTransactionReceipt/);
   assert.match(service, /Quote expired/);
   assert.match(ui, /No fallback or simulated price is shown/);
+  assert.match(ui, /RPC CHECKS PASSED/);
+  assert.match(ui, /Blockscout source verification, independent audit and live liquidity are separate release gates/);
+  assert.doesNotMatch(ui, /CONTRACTS VERIFIED/);
+  assert.doesNotMatch(ui, /VERIFIED ON-CHAIN/);
   assert.match(ui, /readOnlyRelease/);
   assert.match(ui, /Confirm Swap in Wallet/);
 
@@ -72,7 +76,7 @@ test('ZEVARYQ swap catalog exposes native and planned first-party assets without
   assert.match(ui, /detail: asset\.provenance/);
   assert.match(ui, /icon: asset\.icon/);
   assert.match(ui, /USDT\/USDC issuer assets are not created or imitated by ZEVARYQ/);
-  assert.match(ui, /Additional ERC-20 assets appear automatically only from the verified swap registry/);
+  assert.match(ui, /Additional ERC-20 assets are shown from the configured registry only after on-chain code and token metadata checks/);
   assert.doesNotMatch(ui, /symbol: 'ZUSD'/);
   assert.doesNotMatch(ui, /symbol: 'zUSDT'/);
   assert.doesNotMatch(ui, /symbol: 'zUSDC'/);
