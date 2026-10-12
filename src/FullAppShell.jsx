@@ -38,6 +38,7 @@ const BigQueryKYCReports = lazy(() => import('./pages/BigQueryKYCReports'));
 const Services = lazy(() => import('./pages/Services'));
 const SystemStatus = lazy(() => import('./pages/SystemStatus'));
 const MultiChainWallet = lazy(() => import('./pages/MultiChainWallet'));
+const ZevaryqSwapSite = lazy(() => import('./pages/ZevaryqSwapSite'));
 const SecurityHub = lazy(() => import('./pages/SecurityHub'));
 
 const { Pages, Layout, mainPage } = pagesConfig;
@@ -142,6 +143,7 @@ function RoutedWorkspace() {
         <Route path="/Services" element={<AdaptivePrimarySurface Page={Services} currentPageName="Services" />} />
         <Route path="/preview/home-v10" element={<HomeV10 />} />
         <Route path="/wallet-app" element={WalletStandalonePage ? <Web3Provider><WalletStandalonePage /></Web3Provider> : <PageNotFound />} />
+        <Route path="/zevaryq-swap" element={<Web3Provider><ZevaryqSwapSite /></Web3Provider>} />
 
         {Object.entries(Pages).map(([path, Page]) => {
           if (!PUBLIC_PAGE_KEYS.has(path)) return null;
