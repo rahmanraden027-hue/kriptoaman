@@ -60,8 +60,11 @@ export default function OnchainNetworkProofCard({ network }) {
   }, [refresh]);
 
   const data = proof.data;
+  const gatewayObservedAt = network?.data?.checkedAt?.getTime?.() ?? NaN;
+  const gatewayAge = Date.now() - gatewayObservedAt;
   const gateway = network?.data?.rpc === 'connected' &&
-    Number.isSafeInteger(network?.data?.blockNumber) && network.data.blockNumber >= 0
+    Number.isSafeInteger(network?.data?.blockNumber) && network.data.blockNumber >= 0 &&
+    Number.isFinite(gatewayAge) && gatewayAge >= -30_000 && gatewayAge <= 120_000
       ? network.data : null;
   const verified = proof.phase === 'success' && data?.chainId === 22028 &&
     data.freshness === 'FRESH' && proof.movement !== 'REGRESSION';
