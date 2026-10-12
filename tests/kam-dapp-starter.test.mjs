@@ -22,6 +22,31 @@ test('legacy dApp starter exports canonical ZEVARYQ public network parameters', 
   assert.equal(new URL(KAM_NETWORK.explorerUrl).hostname, 'explorer.kriptoaman.com');
 });
 
+test('deprecated KAM switch alias adds only the canonical ZEVARYQ network when missing', async () => {
+  const requests = [];
+  const provider = {
+    request: async (payload) => {
+      requests.push(payload);
+      if (payload.method === 'wallet_switchEthereumChain') {
+        const error = new Error('Unknown chain');
+        error.code = 4902;
+        throw error;
+      }
+      return null;
+    },
+  };
+  await switchToKAM(provider);
+  assert.deepEqual(requests.map((request) => request.method), [
+    'wallet_switchEthereumChain',
+    'wallet_addEthereumChain',
+  ]);
+  assert.equal(requests[0].params[0].chainId, '0x560c');
+  assert.equal(requests[1].params[0].chainName, 'ZEVARYQ Mainnet');
+  assert.equal(requests[1].params[0].nativeCurrency.symbol, 'ZVQ');
+  assert.equal(requests[1].params[0].nativeCurrency.name, 'ZEVARYQ');
+  assert.deepEqual(requests[1].params[0].rpcUrls, ['https://rpc.kriptoaman.com']);
+});
+
 test('KAM dApp starter validates Explorer transaction and address identifiers', () => {
   const tx = `0x${'a'.repeat(64)}`;
   const address = `0x${'b'.repeat(40)}`;
