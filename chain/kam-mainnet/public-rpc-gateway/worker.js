@@ -21,6 +21,10 @@ const MAX_BODY_BYTES = 64 * 1024;
 const HEAVY_METHODS = new Set(['eth_getLogs', 'eth_call', 'eth_estimateGas', 'eth_feeHistory']);
 const DEVELOPER_CONSOLE_URL = 'https://kriptoaman.com/KAMDeveloper';
 const EXPECTED_CHAIN_ID = '0x560c';
+// Candidate genesis fingerprint observed on active ZEVARYQ Explorer and Singapore recovery.
+// This branch is review-only: validate private-node identity before any gateway cutover.
+const EXPECTED_GENESIS_HASH = '0xc0098606b543a5cb94d2e7e8e31d27d30c38acd7a309bbc39437d243f114596c';
+const NETWORK_IDENTITY = 'ZEVARYQ Mainnet';
 const UPSTREAM_TIMEOUT_MS = 2500;
 // Browser preflight is terminated at this edge so the protected origin never needs public OPTIONS access.
 const APPROVED_BROWSER_ORIGINS = new Set([
@@ -119,12 +123,13 @@ async function probeOrigin(env) {
 
   const startedAt = Date.now();
   try {
-    const [chainResponse, blockResponse] = await Promise.all([
+    const [chainResponse, blockResponse, genesisResponse] = await Promise.all([
       fetchOrigin(env, JSON.stringify({ jsonrpc: '2.0', id: 'ready-chain', method: 'eth_chainId', params: [] })),
       fetchOrigin(env, JSON.stringify({ jsonrpc: '2.0', id: 'ready-block', method: 'eth_blockNumber', params: [] })),
+      fetchOrigin(env, JSON.stringify({ jsonrpc: '2.0', id: 'ready-genesis', method: 'eth_getBlockByNumber', params: ['0x0', false] })),
     ]);
 
-    if (!chainResponse.ok || !blockResponse.ok) {
+    if (!chainResponse.ok || !blockResponse.ok || !genesisResponse.ok) {
       return {
         ready: false,
         reason: 'origin-http-error',
@@ -133,12 +138,15 @@ async function probeOrigin(env) {
       };
     }
 
-    const [chainPayload, blockPayload] = await Promise.all([
+    const [chainPayload, blockPayload, genesisPayload] = await Promise.all([
       chainResponse.json().catch(() => null),
       blockResponse.json().catch(() => null),
+      genesisResponse.json().catch(() => null),
     ]);
     const chainId = typeof chainPayload?.result === 'string' ? chainPayload.result.toLowerCase() : null;
     const blockHex = typeof blockPayload?.result === 'string' ? blockPayload.result : null;
+    const genesis = genesisPayload?.result;
+    const genesisHash = typeof genesis?.hash === 'string' ? genesis.hash.toLowerCase() : null;
     let blockNumber = null;
     try {
       if (blockHex) blockNumber = Number(BigInt(blockHex));
@@ -168,11 +176,24 @@ async function probeOrigin(env) {
       };
     }
 
+    if (genesis?.number !== '0x0' || genesisHash !== EXPECTED_GENESIS_HASH) {
+      return {
+        ready: false,
+        reason: 'genesis-hash-mismatch',
+        status: 503,
+        chainId,
+        blockNumber,
+        genesisVerified: false,
+        probeDurationMs: Date.now() - startedAt,
+      };
+    }
+
     return {
       ready: true,
       reason: 'verified',
       status: 200,
       chainId,
+      genesisVerified: true,
       blockNumber,
       probeDurationMs: Date.now() - startedAt,
     };
@@ -219,8 +240,9 @@ export default {
     if (url.pathname === '/health') {
       return jsonFor({
         service: 'kam-public-rpc-gateway',
-        network: 'KriptoAman Mainnet Candidate',
+        network: NETWORK_IDENTITY,
         expectedChainId: EXPECTED_CHAIN_ID,
+        expectedGenesisHash: EXPECTED_GENESIS_HASH,
         auditOnlyActivation: true,
         originConfigured: Boolean(env.KAM_EXPLORER_GATEWAY || env.KAM_RPC_ORIGIN),
         originTransport: env.KAM_EXPLORER_GATEWAY ? 'service-binding' : (env.KAM_RPC_ORIGIN ? 'https-fallback' : 'none'),
@@ -231,9 +253,11 @@ export default {
       const readiness = await probeOrigin(env);
       return jsonFor({
         service: 'kam-public-rpc-gateway',
-        network: 'KriptoAman Mainnet Candidate',
+        network: NETWORK_IDENTITY,
         expectedChainId: EXPECTED_CHAIN_ID,
+        expectedGenesisHash: EXPECTED_GENESIS_HASH,
         ready: readiness.ready,
+        genesisVerified: readiness.genesisVerified === true,
         reason: readiness.reason,
         chainId: readiness.chainId ?? null,
         blockNumber: readiness.blockNumber ?? null,
