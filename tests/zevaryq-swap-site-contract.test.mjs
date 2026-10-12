@@ -22,7 +22,7 @@ test('live DEX evidence requires Chain 22028 and actual contract/pool calls', as
     'client.getChainId()', 'client.getBlock(', 'client.getBytecode(',
     "functionName: 'factory'", "functionName: 'WETH'",
     "functionName: 'allPairsLength'", "functionName: 'getReserves'",
-    'ageSeconds <= 120', 'ROUTER_BINDING_MISMATCH', 'CONTRACT_CODE_MISSING',
+    'assessZvqBlockTime', 'ROUTER_BINDING_MISMATCH', 'CONTRACT_CODE_MISSING',
   ]) assert.ok(evidence.includes(marker), 'Missing evidence check: ' + marker);
   assert.doesNotMatch(evidence, /eth_sendTransaction|eth_sendRawTransaction|walletClient|private.?key|Math\.random/i);
 });
@@ -32,14 +32,14 @@ test('swap site fails closed when there is no verified live pool or token regist
     read('src/pages/ZevaryqSwapSite.jsx'),
     read('src/services/zevaryqSwap.js'),
   ]);
-  assert.match(page, /data\?\.pairs\?\.some\(\(pair\) => \{/);
-  assert.match(page, /poolTokens\.includes\(ZEVARYQ_DEX_RECORDED\.wzvq\.toLowerCase\(\)\)/);
-  assert.match(page, /registry\.tokens\.some/);
+  assert.match(page, /canPreviewRecordedZvqSwap/);
+  assert.match(page, /ZEVARYQ_DEX_RECORDED/);
   assert.match(page, /registry\.configured/);
-  assert.match(page, /data\?\.status === 'ONCHAIN_OBSERVED'/);
+  assert.match(page, /phase: evidence\.phase, evidence: data, registry/);
   assert.match(page, /Routes unavailable — not simulated/);
   assert.match(page, /\{canReadQuote && <ZevaryqSwap/);
   assert.match(service, /const TRANSACTIONS_ENABLED = import\.meta\.env\.VITE_ZEVARYQ_TRANSACTIONS_ENABLED === 'true'/);
+  assert.match(service, /VITE_ZEVARYQ_SWAP_EXECUTION_APPROVED === 'true'/);
   assert.match(service, /if \(!TRANSACTIONS_ENABLED\) throw new Error/);
   assert.match(service, /waitForTransactionReceipt/);
 });
