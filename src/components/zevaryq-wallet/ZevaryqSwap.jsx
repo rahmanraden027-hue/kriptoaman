@@ -25,8 +25,8 @@ function AssetCatalog({ registryTokens = [], registryVerified = false }) {
   const registryRows = registryTokens.map((token) => ({
     symbol: token.symbol,
     name: token.name || token.symbol,
-    state: registryVerified ? 'verified' : 'configured',
-    badge: registryVerified ? 'VERIFIED ON-CHAIN' : 'REGISTRY CONFIGURED',
+    state: registryVerified ? 'checked' : 'configured',
+    badge: registryVerified ? 'RPC METADATA CHECKED' : 'REGISTRY CONFIGURED',
     detail: `${token.address.slice(0, 8)}…${token.address.slice(-6)} · ${token.decimals} decimals`,
   }));
   const rows = [...FIRST_PARTY_ASSET_CATALOG, ...registryRows];
@@ -41,7 +41,7 @@ function AssetCatalog({ registryTokens = [], registryVerified = false }) {
         <span className="rounded-full border border-[#2D8CFF]/30 bg-[#2D8CFF]/10 px-3 py-1 text-[10px] font-black text-[#7CC7FF]">CHAIN 22028</span>
       </div>
       <p className="mt-3 text-sm leading-6 text-[#9FB3C8]">
-        ZVQ is the native asset. zBTC and zETH are first-party ZEVARYQ asset-layer candidates and remain locked until their backing, deployment and trading gates are independently satisfied. Additional ERC-20 assets appear automatically only from the verified swap registry.
+        ZVQ is the native asset. zBTC and zETH are first-party ZEVARYQ asset-layer candidates and remain locked until their backing, deployment and trading gates are independently satisfied. Additional ERC-20 assets are shown from the configured registry only after on-chain code and token metadata checks. This does not certify source code or liquidity.
       </p>
       <div className="mt-5 grid gap-3">
         {rows.map((asset) => (
@@ -63,7 +63,7 @@ function AssetCatalog({ registryTokens = [], registryVerified = false }) {
                   <h3 className="font-black text-white">{asset.symbol}</h3>
                   <span className={asset.state === 'active' || asset.state === 'verified'
                     ? 'rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-1 text-[9px] font-black text-emerald-300'
-                    : asset.state === 'configured'
+                    : (asset.state === 'configured' || asset.state === 'checked')
                       ? 'rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-1 text-[9px] font-black text-sky-300'
                       : 'rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[9px] font-black text-amber-200'}>
                     {asset.badge}
@@ -223,7 +223,7 @@ export default function ZevaryqSwap({ web3, onConnect }) {
         <section className="zv-card p-5">
         <p className="zv-label">Verification Failed</p>
         <h2 className="mt-2 text-2xl font-black">Swap remains locked</h2>
-        <p className="mt-3 text-sm leading-6 text-red-300">{verification.error || 'Configured contracts could not be independently verified on Chain 22028.'}</p>
+        <p className="mt-3 text-sm leading-6 text-red-300">{verification.error || 'Configured contracts did not pass the RPC code and binding checks on Chain 22028.'}</p>
       </section>
       </>
     );
@@ -238,8 +238,9 @@ export default function ZevaryqSwap({ web3, onConnect }) {
           <p className="zv-label">ZEVARYQ Native DEX</p>
           <h2 className="mt-1 text-2xl font-black">Real On-chain Swap</h2>
         </div>
-        <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-black text-emerald-300">CONTRACTS VERIFIED</span>
+        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black text-amber-200">RPC CHECKS PASSED</span>
       </div>
+      <p className="text-xs leading-5 text-amber-200">RPC checks confirm code, Router bindings and configured token metadata only. Blockscout source verification, independent audit and live liquidity are separate release gates.</p>
 
       <div className="rounded-2xl border border-[#1A3A59] bg-[#071522]/65 p-4">
         <div className="flex items-center gap-3">
