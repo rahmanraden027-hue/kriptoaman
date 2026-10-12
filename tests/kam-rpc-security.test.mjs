@@ -66,6 +66,49 @@ test('KAM RPC health endpoint remains public, candidate-scoped, and reports only
   assert.equal(JSON.stringify(payload).includes('private-origin.invalid'), false);
 });
 
+test('ZEVARYQ Mainnet gateway exposes canonical network identity without claiming readiness', async () => {
+  const response = await gateway.fetch(new Request('https://rpc.kriptoaman.com/health'), {});
+  const body = await response.json();
+  assert.equal(body.network, 'ZEVARYQ Mainnet');
+  assert.equal(body.expectedChainId, '0x560c');
+  assert.equal(body.expectedGenesisHash, '0xc0098606b543a5cb94d2e7e8e31d27d30c38acd7a309bbc39437d243f114596c');
+  assert.equal(body.auditOnlyActivation, true);
+});
+
+test('ZEVARYQ RPC readiness requires canonical genesis and fails closed on mismatches', async () => {
+  const expectedHash = '0xc0098606b543a5cb94d2e7e8e31d27d30c38acd7a309bbc39437d243f114596c';
+  const makeEnv = (hash, present = true) => ({
+    KAM_RPC_ORIGIN: 'https://explorer-new.kriptoaman.com/rpc',
+    KAM_EXPLORER_GATEWAY: {
+      fetch: async (_url, init) => {
+        const payload = JSON.parse(init.body);
+        let result;
+        if (payload.method === 'eth_chainId') result = '0x560c';
+        if (payload.method === 'eth_blockNumber') result = '0xafdc0';
+        if (payload.method === 'eth_getBlockByNumber') {
+          result = present ? { number: '0x0', hash } : null;
+        }
+        return Response.json({ jsonrpc: '2.0', id: payload.id, result });
+      },
+    },
+  });
+  const request = () => new Request('https://rpc.kriptoaman.com/ready', { method: 'GET' });
+  const pass = await gateway.fetch(request(), makeEnv(expectedHash));
+  assert.equal(pass.status, 200);
+  const ok = await pass.json();
+  assert.equal(ok.network, 'ZEVARYQ Mainnet');
+  assert.equal(ok.genesisVerified, true);
+  assert.equal(ok.ready, true);
+  for (const env of [makeEnv('0x' + '0'.repeat(64)), makeEnv(expectedHash, false)]) {
+    const failed = await gateway.fetch(request(), env);
+    assert.equal(failed.status, 503);
+    const body = await failed.json();
+    assert.equal(body.ready, false);
+    assert.equal(body.genesisVerified, false);
+    assert.equal(body.reason, 'genesis-hash-mismatch');
+  }
+});
+
 test('KAM RPC readiness endpoint fails closed when protected origin is not configured', async () => {
   const response = await gateway.fetch(new Request('https://rpc.kriptoaman.com/ready', { method: 'GET' }), {});
   assert.equal(response.status, 503);
