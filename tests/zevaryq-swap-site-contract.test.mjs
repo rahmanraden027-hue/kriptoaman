@@ -32,7 +32,9 @@ test('swap site fails closed when there is no verified live pool or token regist
     read('src/pages/ZevaryqSwapSite.jsx'),
     read('src/services/zevaryqSwap.js'),
   ]);
-  assert.match(page, /data\?\.pairs\?\.some\(\(pair\) => pair\.hasReserves\)/);
+  assert.match(page, /data\?\.pairs\?\.some\(\(pair\) => \{/);
+  assert.match(page, /poolTokens\.includes\(ZEVARYQ_DEX_RECORDED\.wzvq\.toLowerCase\(\)\)/);
+  assert.match(page, /registry\.tokens\.some/);
   assert.match(page, /registry\.configured/);
   assert.match(page, /data\?\.status === 'ONCHAIN_OBSERVED'/);
   assert.match(page, /Routes unavailable — not simulated/);
