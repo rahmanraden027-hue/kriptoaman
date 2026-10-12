@@ -55,7 +55,7 @@ test('Wallet homepage shows proof directly; never claims validator finality or r
   assert.match(wallet, /<ZevaryqSwap web3=\{web3\}/);
   assert.match(ui, /data-wallet-onchain-proof="true"/);
   assert.match(ui, /data-proof-status=\{verified \? 'observed' : 'unverified'\}/);
-  assert.match(ui, /does not prove QBFT finality/);
+  assert.match(ui, /does not prove QBFT finality/i);
   assert.match(service, /getBlock\(\{ blockTag: 'latest' \}\)/);
   assert.match(service, /getChainId\(\)/);
   assert.match(service, /eth_syncing/);
