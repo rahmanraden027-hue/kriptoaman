@@ -12,7 +12,10 @@ const ROUTER_ADDRESS = import.meta.env.VITE_ZEVARYQ_SWAP_ROUTER?.trim() || '';
 const WZVQ_ADDRESS = import.meta.env.VITE_ZEVARYQ_WZVQ?.trim() || '';
 const TOKENS_JSON = import.meta.env.VITE_ZEVARYQ_SWAP_TOKENS_JSON?.trim() || '[]';
 // A wallet button gate is not sufficient; execution must fail closed here too.
-const TRANSACTIONS_ENABLED = import.meta.env.VITE_ZEVARYQ_TRANSACTIONS_ENABLED === 'true';
+// Activation requires separate explicit SWAP approval in addition to the
+// general wallet transaction release gate; both default to disabled.
+const TRANSACTIONS_ENABLED = import.meta.env.VITE_ZEVARYQ_TRANSACTIONS_ENABLED === 'true' &&
+  import.meta.env.VITE_ZEVARYQ_SWAP_EXECUTION_APPROVED === 'true';
 
 const zevaryqChain = defineChain({
   id: ZEVARYQ.chainId,
