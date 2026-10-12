@@ -42,14 +42,14 @@ const pairAbi = [
 
 const lower = (value) => String(value || '').toLowerCase();
 
-async function readPair(address, index) {
+async function readPair(address, index, blockNumber) {
   if (!isAddress(address)) throw new Error('Factory returned an invalid pool address');
-  const code = await client.getBytecode({ address });
+  const code = await client.getBytecode({ address, blockNumber });
   if (!code || code === '0x') throw new Error('Pool has no contract bytecode');
   const [token0, token1, reserves] = await Promise.all([
-    client.readContract({ address, abi: pairAbi, functionName: 'token0' }),
-    client.readContract({ address, abi: pairAbi, functionName: 'token1' }),
-    client.readContract({ address, abi: pairAbi, functionName: 'getReserves' }),
+    client.readContract({ address, abi: pairAbi, functionName: 'token0', blockNumber }),
+    client.readContract({ address, abi: pairAbi, functionName: 'token1', blockNumber }),
+    client.readContract({ address, abi: pairAbi, functionName: 'getReserves', blockNumber }),
   ]);
   if (!isAddress(token0) || !isAddress(token1) || lower(token0) === lower(token1)) {
     throw new Error('Pool tokens are invalid');
@@ -78,17 +78,21 @@ export async function fetchZevaryqDexEvidence() {
 
   const block = await client.getBlock({ blockTag: 'latest' });
   const lastBlockTime = Number(block.timestamp) * 1000;
-  const ageSeconds = Math.max(0, Math.floor((Date.now() - lastBlockTime) / 1000));
+  const blockAgeMillis = Date.now() - lastBlockTime;
+  const ageSeconds = Math.floor(blockAgeMillis / 1000);
+  // Future-dated blocks and old blocks must never be represented as fresh.
+  const fresh = Number.isFinite(blockAgeMillis) && blockAgeMillis >= -30_000 && blockAgeMillis <= 120_000;
+  const futureTimestamp = blockAgeMillis < -30_000;
   const [wrappedCode, factoryCode, routerCode] = await Promise.all([
-    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.wzvq }),
-    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.factory }),
-    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.router }),
+    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.wzvq, blockNumber: block.number }),
+    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.factory, blockNumber: block.number }),
+    client.getBytecode({ address: ZEVARYQ_DEX_RECORDED.router, blockNumber: block.number }),
   ]);
   const hasBytecode = [wrappedCode, factoryCode, routerCode].every((code) => Boolean(code && code !== '0x'));
   const common = {
     observedAt, chainId, blockNumber: block.number.toString(),
     lastBlockAt: new Date(lastBlockTime).toISOString(),
-    ageSeconds, fresh: ageSeconds <= 120,
+    ageSeconds, fresh,
     contracts: ZEVARYQ_DEX_RECORDED,
     hasBytecode,
     pairCount: null, pairs: [],
@@ -99,9 +103,9 @@ export async function fetchZevaryqDexEvidence() {
   }
 
   const [boundFactory, boundWrapped, pairCount] = await Promise.all([
-    client.readContract({ address: ZEVARYQ_DEX_RECORDED.router, abi: routerAbi, functionName: 'factory' }),
-    client.readContract({ address: ZEVARYQ_DEX_RECORDED.router, abi: routerAbi, functionName: 'WETH' }),
-    client.readContract({ address: ZEVARYQ_DEX_RECORDED.factory, abi: factoryAbi, functionName: 'allPairsLength' }),
+    client.readContract({ address: ZEVARYQ_DEX_RECORDED.router, abi: routerAbi, functionName: 'factory', blockNumber: block.number }),
+    client.readContract({ address: ZEVARYQ_DEX_RECORDED.router, abi: routerAbi, functionName: 'WETH', blockNumber: block.number }),
+    client.readContract({ address: ZEVARYQ_DEX_RECORDED.factory, abi: factoryAbi, functionName: 'allPairsLength', blockNumber: block.number }),
   ]);
   const bindingsMatch =
     lower(boundFactory) === lower(ZEVARYQ_DEX_RECORDED.factory) &&
@@ -117,13 +121,13 @@ export async function fetchZevaryqDexEvidence() {
   const addresses = await Promise.all(indices.map((index) =>
     client.readContract({
       address: ZEVARYQ_DEX_RECORDED.factory,
-      abi: factoryAbi, functionName: 'allPairs', args: [index],
+      abi: factoryAbi, functionName: 'allPairs', args: [index], blockNumber: block.number,
     })
   ));
-  const pairs = await Promise.all(addresses.map((address, i) => readPair(address, i)));
+  const pairs = await Promise.all(addresses.map((address, i) => readPair(address, i, block.number)));
   return {
     ...common,
-    status: ageSeconds > 120 ? 'STALE_BLOCK' : 'ONCHAIN_OBSERVED',
+    status: futureTimestamp ? 'FUTURE_BLOCK_TIMESTAMP' : !fresh ? 'STALE_BLOCK' : 'ONCHAIN_OBSERVED',
     bindingsMatch, pairCount: pairCount.toString(), pairs,
   };
 }
