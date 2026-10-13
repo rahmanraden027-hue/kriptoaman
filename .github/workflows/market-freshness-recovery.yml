@@ -1,0 +1,43 @@
+name: Market Freshness Recovery Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'functions/api/market-snapshot*.js'
+      - 'scripts/observe-phase16e-production.mjs'
+      - 'release/phase16e-production-observation-baseline.json'
+      - 'tests/market*.test.mjs'
+      - 'tests/phase16e*.test.mjs'
+      - 'tests/phase16f*.test.mjs'
+      - 'ops/market-watchdog/**'
+      - '.github/workflows/market-freshness-recovery.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  live-recovery:
+    # An explicitly requested repair uses the existing public, due-only refresh
+    # path. Keep this separate from observational gates; no credentials are used.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover and verify the public market snapshot
+        run: node scripts/check-market-health.mjs
+
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test freshness, recovery, provider failover and evidence preservation
+        run: node --test tests/market*.test.mjs tests/phase16e*.test.mjs tests/phase16f*.test.mjs

@@ -1,3 +1,4 @@
+import { scheduleMarketRefresh } from './market-snapshot.js';
 import { readSession } from '../_shared/d1-session.js';
 
 const DEFAULT_PAGE_SIZE = 500;
@@ -298,13 +299,29 @@ export async function onRequestGet({ env, request, waitUntil }) {
   const requestId = crypto.randomUUID();
   const edgeCache = globalThis.caches?.default;
   const { cacheKey, rescueCacheKey } = buildCacheKeys(request);
+  const finish = (response) => {
+    const capturedAt = Number(response.headers.get('X-KriptoAman-Market-Captured-At'));
+    const ageMs = capturedAt > 0 ? Math.max(0, Date.now() - capturedAt) : Infinity;
+    if (response.status === 200 && new URL(cacheKey.url).searchParams.get('page') === '0') {
+      scheduleMarketRefresh({ env, waitUntil }, capturedAt, () => {
+        memoryMetadata = null;
+        memoryMetadataAt = 0;
+      });
+    }
+    const responseHeaders = new Headers(response.headers);
+    if (ageMs > FAST_RESCUE_MAX_AGE_MS) {
+      responseHeaders.set('X-KriptoAman-Market-Stale', 'true');
+      responseHeaders.set('Warning', '110 - "Response is stale"');
+    }
+    return new Response(response.body, { status: response.status, headers: responseHeaders });
+  };
 
   if (edgeCache) {
     const hit = await edgeCache.match(cacheKey);
     if (hit) {
       const hitHeaders = new Headers(hit.headers);
       hitHeaders.set('X-KriptoAman-Market-Page-Cache', 'HIT');
-      return new Response(hit.body, { status: hit.status, headers: hitHeaders });
+      return finish(new Response(hit.body, { status: hit.status, headers: hitHeaders }));
     }
 
     const rescue = await serveRescue(edgeCache, rescueCacheKey, { maxAgeMs: FAST_RESCUE_MAX_AGE_MS });
@@ -319,7 +336,7 @@ export async function onRequestGet({ env, request, waitUntil }) {
       );
       if (typeof waitUntil === 'function') waitUntil(refreshTask);
       else refreshTask.catch(() => undefined);
-      return rescue;
+      return finish(rescue);
     }
   }
 
@@ -332,11 +349,11 @@ export async function onRequestGet({ env, request, waitUntil }) {
     const task = Promise.all(tasks);
     if (typeof waitUntil === 'function') waitUntil(task);
     else await task;
-    return response;
+    return finish(response);
   }
 
   const rescue = await serveRescue(edgeCache, rescueCacheKey);
-  if (rescue) return rescue;
+  if (rescue) return finish(rescue);
 
-  return response;
+  return finish(response);
 }

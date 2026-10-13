@@ -111,9 +111,13 @@ function warn(condition, message, details = null) {
   if (!pass) warnings.push({ message, details });
 }
 
+let stage = 'sample-1';
+try {
 const sample1 = await sample('s1', true);
 await sleep(policy.sampleIntervalMs);
+stage = 'sample-2';
 const sample2 = await sample('s2', false);
+stage = 'validation';
 
 const expected = manifest.expectedChain;
 const n1 = sample1.network.payload;
@@ -232,3 +236,18 @@ const summary = {
 await writeFile(join(evidenceDir, 'phase16e-production-observation.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log('PHASE16E_PRODUCTION_OBSERVATION=' + summary.result);
 console.log(JSON.stringify(summary, null, 2));
+
+} catch (error) {
+  const summary = {
+    phase: '16E', result: 'FAILED', checkedAt: new Date().toISOString(), stage,
+    architectureFrozen: manifest.architectureFrozen,
+    visualBaseline: manifest.visualBaseline,
+    // Avoid recording arbitrary upstream response bodies in public artifacts.
+    error: { name: error?.name || 'Error', message: String(error?.message || error).split(': ')[0].slice(0,300) },
+    warnings, assertions, mutationPolicy: manifest.mutationPolicy,
+  };
+  await writeFile(join(evidenceDir, 'phase16e-production-observation.json'), JSON.stringify(summary, null, 2) + '\n');
+  console.error('PHASE16E_PRODUCTION_OBSERVATION=FAILED');
+  console.error(JSON.stringify(summary, null, 2));
+  process.exitCode = 1;
+}

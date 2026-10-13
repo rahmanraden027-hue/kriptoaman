@@ -496,7 +496,7 @@ function metadataFor(snapshot, requestId, refreshPerformed, refreshScheduled, du
   const stale = ageMs > SNAPSHOT_FRESH_MS;
   const refreshDue = ageMs >= SNAPSHOT_FRESH_MS - SNAPSHOT_REFRESH_AHEAD_MS;
   return {
-    healthy: snapshot.asset_count >= MIN_ACCEPTED_ASSETS && ageMs <= SNAPSHOT_FRESH_MS * 4,
+    healthy: snapshot.asset_count >= MIN_ACCEPTED_ASSETS && Number.isFinite(ageMs) && !stale,
     source: snapshot.source,
     assetCount: snapshot.asset_count,
     collectionLimit: MARKET_ASSET_LIMIT,
@@ -524,6 +524,22 @@ function metadataFor(snapshot, requestId, refreshPerformed, refreshScheduled, du
     chunkSize: MARKET_CHUNK_SIZE,
     requestId,
   };
+}
+
+// Page traffic is a second refresh trigger when the scheduled watchdog is delayed.
+// Keep provider calls off the page response path and bound retries per isolate.
+let nextPageRefreshAt = 0;
+export function scheduleMarketRefresh(context, capturedAt, onRefreshed = () => {}) {
+  const ageMs = Date.now() - Number(capturedAt);
+  if (!context.env?.AUTH_DB || typeof context.waitUntil !== 'function'
+      || !Number.isFinite(ageMs) || ageMs < SNAPSHOT_FRESH_MS - SNAPSHOT_REFRESH_AHEAD_MS
+      || Date.now() < nextPageRefreshAt) return false;
+  nextPageRefreshAt = Date.now() + 60_000;
+  const task = refreshSnapshotSingleFlight(context.env.AUTH_DB, context.env)
+    .then(() => onRefreshed())
+    .catch(() => console.error('Page-triggered market refresh failed; persisted snapshot retained'));
+  context.waitUntil(task);
+  return true;
 }
 
 export async function onRequestGet(context) {

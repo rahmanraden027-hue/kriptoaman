@@ -13,7 +13,7 @@
   "observationPolicy": {
     "sampleIntervalMs": 25000,
     "marketAssetFloor": 4500,
-    "marketFreshnessMs": 1800000,
+    "marketFreshnessMs": 900000,
     "marketWarningAgeMs": 900000,
     "maxNetworkProbeMs": 4000,
     "networkWarningProbeMs": 2000,
