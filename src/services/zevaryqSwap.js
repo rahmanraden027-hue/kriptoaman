@@ -11,6 +11,11 @@ import { ZEVARYQ } from '@/theme/zevaryqWallet';
 const ROUTER_ADDRESS = import.meta.env.VITE_ZEVARYQ_SWAP_ROUTER?.trim() || '';
 const WZVQ_ADDRESS = import.meta.env.VITE_ZEVARYQ_WZVQ?.trim() || '';
 const TOKENS_JSON = import.meta.env.VITE_ZEVARYQ_SWAP_TOKENS_JSON?.trim() || '[]';
+// A wallet button gate is not sufficient; execution must fail closed here too.
+// Activation requires separate explicit SWAP approval in addition to the
+// general wallet transaction release gate; both default to disabled.
+const TRANSACTIONS_ENABLED = import.meta.env.VITE_ZEVARYQ_TRANSACTIONS_ENABLED === 'true' &&
+  import.meta.env.VITE_ZEVARYQ_SWAP_EXECUTION_APPROVED === 'true';
 
 const zevaryqChain = defineChain({
   id: ZEVARYQ.chainId,
@@ -272,6 +277,7 @@ async function requireWalletOnZevaryq(walletClient, account) {
 }
 
 export async function executeZevaryqSwap({ walletClient, account, quote }) {
+  if (!TRANSACTIONS_ENABLED) throw new Error('ZEVARYQ Swap signing is disabled by the production release gate.');
   if (!quote || quote.chainId !== ZEVARYQ.chainId) throw new Error('A fresh ZEVARYQ on-chain quote is required.');
   if (Date.now() - Number(quote.quotedAt || 0) > 60_000) throw new Error('Quote expired. Refresh the quote before signing.');
   await requireWalletOnZevaryq(walletClient, account);

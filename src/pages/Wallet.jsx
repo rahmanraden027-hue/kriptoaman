@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpRight, Check, Chevro
 import { useWeb3 } from '@/components/web3/Web3Provider';
 import ZevaryqMark from '@/components/zevaryq-wallet/ZevaryqMark';
 import NetworkInfrastructureCard from '@/components/zevaryq-wallet/NetworkInfrastructureCard';
+import OnchainNetworkProofCard from '@/components/zevaryq-wallet/OnchainNetworkProofCard';
 import WalletBottomNavigation from '@/components/zevaryq-wallet/WalletBottomNavigation';
 import ZevaryqWalletConnector from '@/components/zevaryq-wallet/ZevaryqWalletConnector';
 import ZevaryqSwap from '@/components/zevaryq-wallet/ZevaryqSwap';
@@ -88,6 +89,8 @@ function Home({ web3, network, balance, balancePhase, tokenAssets, assetPhase, s
         {web3?.isConnected && !onNetwork && <button onClick={() => web3.switchChain(ZEVARYQ.chainId)} className="zv-button-primary mt-5 w-full">Switch to ZEVARYQ Mainnet</button>}
       </div>
     </section>
+
+    <OnchainNetworkProofCard network={network} />
 
     <div className="zv-action-grid grid gap-3 px-1">
       <Action icon={ArrowUpRight} label="Send" onClick={() => setScreen('send')} />
