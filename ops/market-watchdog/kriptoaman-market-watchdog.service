@@ -1,0 +1,18 @@
+[Unit]
+Description=KriptoAman market freshness watchdog
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kriptoaman-market-watchdog
+WorkingDirectory=/opt/kriptoaman-market-watchdog
+ExecStart=/usr/bin/env node /opt/kriptoaman-market-watchdog/check-market-health.mjs
+TimeoutStartSec=300
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+StandardOutput=journal
+StandardError=journal

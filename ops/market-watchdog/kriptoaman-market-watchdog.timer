@@ -1,0 +1,11 @@
+[Unit]
+Description=Run KriptoAman market freshness watchdog independently of GitHub Schedule
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=kriptoaman-market-watchdog.service
+
+[Install]
+WantedBy=timers.target
