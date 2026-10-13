@@ -10,6 +10,8 @@ const MIN_ACTIVE_TARGET = 12;
 const DURABLE_READ_BUDGET_MS = 500;
 const PUBLIC_RESPONSE_BUDGET_MS = 6500;
 const EDGE_CACHE_WRITE_BUDGET_MS = 400;
+const EXTERNAL_PROBE_BUDGET = 45;
+const PROVIDER_RACE_WIDTH = 2;
 
 const NETWORKS = [
   { name: 'Bitcoin', type: 'bitcoin', timeoutMs: SLOW_PROVIDER_TIMEOUT_MS, urls: ['https://mempool.space/api/blocks/tip/height', 'https://blockstream.info/api/blocks/tip/height'] },
@@ -32,7 +34,7 @@ const NETWORKS = [
   { name: 'Polkadot', type: 'polkadot', timeoutMs: SLOW_PROVIDER_TIMEOUT_MS, urls: ['https://rpc.polkadot.io', 'https://polkadot-rpc.publicnode.com'] },
   { name: 'Cardano', type: 'cardano', timeoutMs: EXTENDED_PROVIDER_TIMEOUT_MS, urls: ['https://api.koios.rest/api/v1/tip?select=block_no'] },
   { name: 'Litecoin', type: 'utxo', timeoutMs: EXTENDED_PROVIDER_TIMEOUT_MS, urls: ['https://litecoinspace.org/api/blocks/tip/height', 'https://ltc1.trezor.io/api/v2', 'https://ltc2.trezor.io/api/v2', 'https://api.blockchair.com/litecoin/stats', 'https://api.blockcypher.com/v1/ltc/main'] },
-  { name: 'Dogecoin', type: 'utxo', timeoutMs: EXTENDED_PROVIDER_TIMEOUT_MS, urls: ['https://doge1.trezor.io/api/v2', 'https://doge2.trezor.io/api/v2', 'https://dogecoin.atomicwallet.io/api/v2', 'https://api.blockchair.com/dogecoin/stats', 'https://api.blockcypher.com/v1/doge/main'] },
+  { name: 'Dogecoin', type: 'utxo', timeoutMs: EXTENDED_PROVIDER_TIMEOUT_MS, urls: ['https://dogecoin.atomicwallet.io/api/v2', 'https://api.blockcypher.com/v1/doge/main', 'https://doge1.trezor.io/api/v2', 'https://doge2.trezor.io/api/v2', 'https://api.blockchair.com/dogecoin/stats'] },
 ];
 
 const DURABLE_SNAPSHOT_SCHEMA = `
@@ -145,11 +147,17 @@ function buildProbeRequest(item, url) {
   return { options: { headers: requestHeaders() }, responseMode: item.type === 'bitcoin' ? 'height-text' : 'json' };
 }
 
-async function probeUrl(item, url) {
+async function probeUrl(item, url, budget) {
+  if (budget.started >= EXTERNAL_PROBE_BUDGET) {
+    const error = new Error('External probe budget exhausted');
+    error.code = 'probe_budget_exhausted';
+    throw error;
+  }
+  budget.started += 1;
   const started = Date.now();
   const timeoutMs = Number(item.timeoutMs) || DEFAULT_PROVIDER_TIMEOUT_MS;
   const { options, responseMode } = buildProbeRequest(item, url);
-  const { response, bodyText } = await fetchWithTimeout(url, options, timeoutMs);
+  const { response, bodyText } = await fetchWithTimeout(url, { ...options, redirect: 'manual' }, timeoutMs);
 
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
@@ -212,27 +220,30 @@ async function probeUrl(item, url) {
 function providerFailure(url, error) {
   const failure = new Error(error?.message || 'provider unavailable');
   failure.provider = (() => { try { return new URL(url).hostname; } catch { return url; } })();
-  failure.reason = error?.name === 'AbortError' ? 'timeout' : error?.status ? `http_${error.status}` : 'unavailable';
+  failure.reason = error?.code === 'probe_budget_exhausted' ? 'probe_budget_exhausted' : error?.name === 'AbortError' ? 'timeout' : error?.status ? `http_${error.status}` : 'unavailable';
   return failure;
 }
 
-async function probe(item) {
-  const attempts = item.urls.map(async (url) => {
+async function probe(item, budget) {
+  const errors = [];
+  // Race at most two providers per network; only start later fallbacks after
+  // both candidates fail. Share one budget across all 21 network probes.
+  for (let offset = 0; offset < item.urls.length; offset += PROVIDER_RACE_WIDTH) {
+    const attempts = item.urls.slice(offset, offset + PROVIDER_RACE_WIDTH).map(async (url) => {
+      try { return await probeUrl(item, url, budget); }
+      catch (error) { throw providerFailure(url, error); }
+    });
     try {
-      return await probeUrl(item, url);
-    } catch (error) {
-      throw providerFailure(url, error);
+      const result = await Promise.any(attempts);
+      lastGoodByNetwork.set(item.name, { ...result, remembered_at: Date.now() });
+      return result;
+    } catch (aggregate) {
+      errors.push(...(Array.isArray(aggregate?.errors)
+        ? aggregate.errors.map((error) => ({ provider: error?.provider || 'unknown', reason: error?.reason || 'unavailable' }))
+        : []));
     }
-  });
-
-  try {
-    const result = await Promise.any(attempts);
-    lastGoodByNetwork.set(item.name, { ...result, remembered_at: Date.now() });
-    return result;
-  } catch (aggregate) {
-    const errors = Array.isArray(aggregate?.errors)
-      ? aggregate.errors.map((error) => ({ provider: error?.provider || 'unknown', reason: error?.reason || 'unavailable' }))
-      : [];
+  }
+  {
     const previous = lastGoodByNetwork.get(item.name);
     const lastKnownAgeMs = previous ? Date.now() - Number(previous.remembered_at || 0) : null;
     const hasRecentLastGood = previous && Number.isFinite(lastKnownAgeMs) && lastKnownAgeMs <= LAST_GOOD_TTL_MS;
@@ -251,7 +262,8 @@ async function probe(item) {
 }
 
 async function buildSnapshot() {
-  const networks = await Promise.all(NETWORKS.map(probe));
+  const budget = { started: 0 };
+  const networks = await Promise.all(NETWORKS.map((item) => probe(item, budget)));
   const online = networks.filter((item) => item.status === 'online').length;
   const degraded = networks.filter((item) => item.status === 'degraded').length;
   const total = networks.length;
@@ -271,6 +283,10 @@ async function buildSnapshot() {
     networks,
     checked_at: checkedAt,
     policy: {
+      externalProbeBudget: EXTERNAL_PROBE_BUDGET,
+      externalProbesStarted: budget.started,
+      providerRaceWidth: PROVIDER_RACE_WIDTH,
+      redirectsFollowed: false,
       liveOnlineRequiresSuccessfulCurrentProbe: true,
       lastKnownGoodNeverCountsAsOnline: true,
       defaultProviderTimeoutMs: DEFAULT_PROVIDER_TIMEOUT_MS,
