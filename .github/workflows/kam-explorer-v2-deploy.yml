@@ -96,7 +96,8 @@ jobs:
           probe_recoverable_detail address_detail "/address/$ADDRESS"
 
           CANONICAL_WKAM='0x0d8848CE88BB09a81a4248Efdd574d50B98b544A'
-          SECONDARY_WKAM='0x36a416d3C74A5d4AF9Fd4826e010CE9B00289fc7'
+          # Phase21T: this address is the live ZVQ Factory, not a WKAM token.
+          ZVQ_FACTORY='0x36a416d3C74A5d4AF9Fd4826e010CE9B00289fc7'
           WKAM_INDEXED="$(curl -fsS --max-time 20 'https://explorer.kriptoaman.com/api/v2/tokens?type=ERC-20' | python3 -c 'import json,sys; d=json.load(sys.stdin); needle="0x0d8848ce88bb09a81a4248efdd574d50b98b544a"; print("yes" if needle in json.dumps(d).lower() else "no")')"
           if [ "$WKAM_INDEXED" = 'yes' ]; then
             curl -L -fsS --max-time 20 "https://explorer.kriptoaman.com/token/$CANONICAL_WKAM" >/dev/null
@@ -104,8 +105,8 @@ jobs:
             echo 'canonical_wkam_detail_route=unavailable_not_indexed'
           fi
           for path in /blocks /txs /api-docs; do curl -L -fsS --max-time 20 "https://explorer.kriptoaman.com$path" >/dev/null; done
-          code="$(curl -L -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://explorer.kriptoaman.com/token/$SECONDARY_WKAM" || true)"
-          echo "secondary_wkam_detail_http=$code"
+          code="$(curl -L -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://explorer.kriptoaman.com/address/$ZVQ_FACTORY" || true)"
+          echo "zvq_factory_address_detail_http=$code"
 
   host-permission-preflight:
     if: ${{ github.event_name == 'workflow_dispatch' }}
