@@ -17,6 +17,20 @@ permissions:
   contents: read
 
 jobs:
+  live-recovery:
+    # An explicitly requested repair uses the existing public, due-only refresh
+    # path. Keep this separate from observational gates; no credentials are used.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover and verify the public market snapshot
+        run: node scripts/check-market-health.mjs
+
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 8
