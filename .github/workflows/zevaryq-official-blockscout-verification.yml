@@ -59,6 +59,7 @@ jobs:
         run: python3 scripts/verify-zevaryq-dex-source-runtime.py
 
       - name: Submit verified public source metadata to Blockscout only
+        if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/verify-zevaryq-blockscout-source.py
 
       - name: Retain audit evidence including rejection and failure
