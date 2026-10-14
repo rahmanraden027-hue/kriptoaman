@@ -27,6 +27,15 @@ jobs:
           if command -v docker >/dev/null 2>&1; then
             printf 'docker_available=true\n'
             docker ps --format 'container={{.Names}} state={{.Status}}' 2>/dev/null | grep -E 'blockscout|backend|proxy|nginx' | head -20 || true
+            if docker inspect backend >/dev/null 2>&1; then
+              backend_ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' backend 2>/dev/null)"
+              if [ -n "$backend_ip" ]; then
+                for port in 4000 4001 8080; do
+                  code="$(curl --noproxy '*' --max-time 5 --silent --output /dev/null --write-out '%{http_code}' "http://$backend_ip:$port/api/v2/addresses/0x99774C60e40a25b78870a26c7666B986f65c47F8" || true)"
+                  printf 'backend_internal_http_%s=%s\n' "$port" "$code"
+                done
+              fi
+            fi
           else
             printf 'docker_available=false\n'
           fi
