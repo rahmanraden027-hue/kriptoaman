@@ -1,0 +1,62 @@
+name: Phase 24 ZEVARYQ DEX Read-only Security & Pool Gate
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase24-dex-readonly.yml'
+      - 'scripts/zevaryq-phase24-dex-readonly.py'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract-tests:
+    name: Forge unit, fuzz, deployment simulation (no broadcast)
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase24-zevaryq-dex-readonly-preflight-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Compile and test unchanged DEX sources
+        working-directory: chain/zevaryq-mainnet/trading
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${DEPLOYER_PRIVATE_KEY:-}${PRIVATE_KEY:-}${MNEMONIC:-}"
+          forge fmt --check
+          forge build --evm-version paris
+          forge test --match-path test/ZVQDEX.t.sol --evm-version paris -vv
+          forge test --match-path test/ZVQDEXFuzzInvariant.t.sol --evm-version paris -vv
+          forge test --match-path test/ZVQDEXDeploymentSimulation.t.sol --evm-version paris -vv
+
+  public-rpc-state:
+    name: Chain identity, wrapper backing and Factory pair count (read-only)
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase24-zevaryq-dex-readonly-preflight-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Observe deployed contract state without signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${DEPLOYER_PRIVATE_KEY:-}${PRIVATE_KEY:-}${MNEMONIC:-}"
+          python3 scripts/zevaryq-phase24-dex-readonly.py
+      - name: Archive read-only evidence even on hold
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase24-zevaryq-dex-readonly-evidence
+          path: artifacts/phase24-dex-readonly.json
+          if-no-files-found: warn
+          retention-days: 30
