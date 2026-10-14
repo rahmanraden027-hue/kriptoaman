@@ -59,9 +59,7 @@ jobs:
         run: python3 scripts/verify-zevaryq-dex-source-runtime.py
 
       - name: Submit verified public source metadata to Blockscout only
-        # Explicit owner approval (2026-10-14): public source metadata only; draft PR #1112, exact first-party head branch.
-        # Allows one carefully gated publication run without merging to main or changing chain state.
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 1112 && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase23j-zevaryq-source-runtime-proof-20261014')
+        if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/verify-zevaryq-blockscout-source.py
 
       - name: Retain audit evidence including rejection and failure
