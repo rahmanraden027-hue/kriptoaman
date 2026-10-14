@@ -1,0 +1,74 @@
+name: ZEVARYQ Official Blockscout Source Verification
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-zevaryq-dex-source-runtime.py'
+      - 'scripts/verify-zevaryq-blockscout-source.py'
+      - '.github/workflows/zevaryq-official-blockscout-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  official-source-publication:
+    name: Publish only source-matched contracts to Blockscout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout reviewed code
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Rebuild reproducible metadata and compile exact source
+        working-directory: chain/zevaryq-mainnet/trading
+        shell: bash
+        run: |
+          set -euo pipefail
+          forge build --force --build-info --evm-version paris
+
+      - name: Diagnose Foundry build-info metadata without exposing source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          files = list(Path("chain/zevaryq-mainnet/trading/out/build-info").glob("*.json"))
+          print("BUILD_INFO_FILES:", len(files))
+          for f in files[:5]:
+              obj=json.loads(f.read_text())
+              cfg=(obj.get("input") or {}).get("settings") or {}
+              print("BUILD_INFO_SUMMARY:", {"name":f.name, "solcVersion":obj.get("solcVersion"), "solcLongVersion":obj.get("solcLongVersion"), "inputKeys":list((obj.get("input") or {}).keys()), "sourcePathExamples":list(((obj.get("input") or {}).get("sources") or {}).keys())[:6], "optimizer":cfg.get("optimizer"), "evmVersion":cfg.get("evmVersion")})
+          PY
+
+      - name: Block all deployment commands and signing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${DEPLOYER_PRIVATE_KEY:-}"
+          test -z "${PRIVATE_KEY:-}"
+          test -z "${MNEMONIC:-}"
+          python3 -m py_compile scripts/verify-zevaryq-dex-source-runtime.py scripts/verify-zevaryq-blockscout-source.py
+
+      - name: Re-verify runtime against built artifacts — fail closed
+        run: python3 scripts/verify-zevaryq-dex-source-runtime.py
+
+      - name: Submit verified public source metadata to Blockscout only
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 scripts/verify-zevaryq-blockscout-source.py
+
+      - name: Retain audit evidence including rejection and failure
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase23k-official-blockscout-verification
+          path: |
+            artifacts/phase23j-source-runtime-evidence.json
+            artifacts/phase23k-blockscout-verification.json
+          if-no-files-found: warn
+          retention-days: 30

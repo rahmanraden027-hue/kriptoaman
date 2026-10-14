@@ -1,0 +1,119 @@
+name: ZEVARYQ Public Blockscout Evidence (READ-ONLY)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-public-blockscout-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-source-status:
+    name: Public is_verified and source equality (no submission)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out PR code for exact local Solidity sources
+        uses: actions/checkout@v4
+
+      - name: Inspect public Blockscout API with GET only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          base = 'https://explorer.kriptoaman.com'
+          sources = Path('chain/zevaryq-mainnet/trading/contracts')
+          targets = {
+              'WZVQ': '0x99774C60e40a25b78870a26c7666B986f65c47F8',
+              'ZVQFactory': '0x36a416d3C74A5d4AF9Fd4826e010CE9B00289fc7',
+              'ZVQRouter': '0xd3C8d2cC1DD9B8ED8abAD3Cc916ADCBbc429d062',
+          }
+          opener = build_opener(ProxyHandler({}), NoRedirect())
+          def read_public(path):
+              if not path.startswith('/api/v2/'):
+                  raise ValueError('PATH_OUTSIDE_ALLOWLIST')
+              req = Request(base + path, headers={
+                  'Accept': 'application/json',
+                  'User-Agent': 'zevaryq-source-evidence-readonly/1.0',
+              }, method='GET')
+              with opener.open(req, timeout=18) as r:
+                  if r.status != 200:
+                      raise ValueError('UNEXPECTED_HTTP_STATUS')
+                  if 'json' not in r.headers.get('Content-Type','').lower():
+                      raise ValueError('UNEXPECTED_CONTENT_TYPE')
+                  data = r.read(1000001)
+                  if len(data) > 1000000:
+                      raise ValueError('OVERSIZED_RESPONSE')
+              value = json.loads(data)
+              if not isinstance(value, dict):
+                  raise ValueError('EXPECTED_JSON_OBJECT')
+              return value
+
+          evidence = {
+              'phase': '23K-public-readonly',
+              'timestampUtc': datetime.now(timezone.utc).isoformat(),
+              'ref': os.environ.get('GITHUB_REF', 'unknown'),
+              'revision': os.environ.get('GITHUB_SHA', 'unknown'),
+              'networkMutation': False,
+              'httpMethods': ['GET'],
+              'contracts': {},
+              'status': 'HOLD',
+          }
+          for name,address in targets.items():
+              entry = {'address': address, 'status': 'HOLD'}
+              evidence['contracts'][name] = entry
+              try:
+                  local = (sources / (name + '.sol')).read_text()
+                  blockscout = read_public('/api/v2/addresses/' + address)
+                  entry['isContract'] = blockscout.get('is_contract')
+                  entry['isVerified'] = blockscout.get('is_verified')
+                  if entry['isContract'] is not True or entry['isVerified'] is not True:
+                      entry['reason'] = 'NOT_PUBLICLY_VERIFIED'
+                      continue
+                  smart = read_public('/api/v2/smart-contracts/' + address)
+                  public_source = smart.get('source_code')
+                  entry['publicSourceIsText'] = isinstance(public_source,str)
+                  if not isinstance(public_source,str):
+                      entry['reason'] = 'SOURCE_CODE_NOT_TEXT'
+                      continue
+                  entry['localSourceSha256'] = hashlib.sha256(local.encode()).hexdigest()
+                  entry['publicSourceSha256'] = hashlib.sha256(public_source.encode()).hexdigest()
+                  entry['sourceExact'] = (public_source == local)
+                  entry['status'] = 'PASS' if entry['sourceExact'] else 'HOLD'
+                  if not entry['sourceExact']:
+                      entry['reason'] = 'PUBLIC_SOURCE_MISMATCH'
+              except Exception as error:
+                  entry['reason'] = type(error).__name__
+                  entry['detail'] = str(error)[:160] if type(error).__name__ in {'ValueError','HTTPError'} else ''
+          if len(evidence['contracts']) == 3 and all(
+              d['status'] == 'PASS' for d in evidence['contracts'].values()
+          ):
+              evidence['status'] = 'PASS_ALL_THREE_PUBLIC_SOURCE_VERIFIED'
+          Path('artifacts').mkdir(exist_ok=True)
+          output = Path('artifacts/phase23k-public-blockscout-readonly.json')
+          output.write_text(json.dumps(evidence, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(evidence, indent=2, sort_keys=True))
+          sys.exit(0 if evidence['status'].startswith('PASS') else 2)
+          PY
+
+      - name: Preserve public evidence even on HOLD
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase23k-public-source-readonly
+          path: artifacts/phase23k-public-blockscout-readonly.json
+          if-no-files-found: warn
+          retention-days: 30

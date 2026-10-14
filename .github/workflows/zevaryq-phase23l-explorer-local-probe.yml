@@ -1,0 +1,41 @@
+name: Phase 23L Explorer Local Backend Probe (READ-ONLY)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase23l-explorer-local-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.pull_request.number == 1112 && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase23j-zevaryq-source-runtime-proof-20261014'
+    runs-on: [self-hosted, linux, x64, kam-explorer-host]
+    timeout-minutes: 4
+    steps:
+      - name: Read-only local backend and proxy diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'host=%s\n' "$(hostname -s)"
+          if [ "$(hostname -s)" != "kam-explorer-blockscout-01" ]; then
+            echo 'HOLD_WRONG_HOST'; exit 2
+          fi
+          for port in 4000 4001 8080 80 443; do
+            # Print status and port only, never print API body, cookies, or private configuration.
+            code="$(curl --noproxy '*' --max-time 4 --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/api/v2/addresses/0x99774C60e40a25b78870a26c7666B986f65c47F8" || true)"
+            printf 'loopback_http_%s=%s\n' "$port" "$code"
+          done
+          if command -v docker >/dev/null 2>&1; then
+            printf 'docker_available=true\n'
+            docker ps --format 'container={{.Names}} state={{.Status}}' 2>/dev/null | grep -E 'blockscout|backend|proxy|nginx' | head -20 || true
+            if docker inspect backend >/dev/null 2>&1; then
+              backend_ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' backend 2>/dev/null)"
+              if [ -n "$backend_ip" ]; then
+                for port in 4000 4001 8080; do
+                  code="$(curl --noproxy '*' --max-time 5 --silent --output /dev/null --write-out '%{http_code}' "http://$backend_ip:$port/api/v2/addresses/0x99774C60e40a25b78870a26c7666B986f65c47F8" || true)"
+                  printf 'backend_internal_http_%s=%s\n' "$port" "$code"
+                done
+              fi
+            fi
+          else
+            printf 'docker_available=false\n'
+          fi
