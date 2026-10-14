@@ -1,0 +1,213 @@
+name: Phase 23L Local Blockscout Source Publication (OWNER APPROVED)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase23l-internal-source-publication.yml'
+permissions:
+  contents: read
+
+jobs:
+  reproducible-source-bundle:
+    name: Attest and package exact public Solidity inputs
+    if: github.event.pull_request.number == 1112 && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase23j-zevaryq-source-runtime-proof-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Pin approved PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Compile exactly and reattest against Chain ID 22028
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd chain/zevaryq-mainnet/trading && forge build --force --build-info --evm-version paris)
+          python3 scripts/verify-zevaryq-dex-source-runtime.py
+
+      - name: Bundle verified Standard JSON inputs only (no signing material)
+        shell: bash
+        env:
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, runpy
+          from pathlib import Path
+          m=runpy.run_path('scripts/verify-zevaryq-blockscout-source.py')
+          proof=json.loads(Path('artifacts/phase23j-source-runtime-evidence.json').read_text())
+          targets=m['CONTRACTS']
+          for name,addr in targets.items():
+              section=proof['contracts'][m['PROOF_KEYS'][name]]
+              if not section.get('match') or section['address'].lower()!=addr.lower():
+                  raise RuntimeError('RUNTIME_PROOF_HOLD_'+name)
+          if proof['chainId']!='0x560c' or proof['genesisHash']!='0xc0098606b543a5cb94d2e7e8e31d27d30c38acd7a309bbc39437d243f114596c' or proof['status']!='SOURCE_RUNTIME_MATCH':
+              raise RuntimeError('GENESIS_OR_ATTESTATION_HOLD')
+          raw,build=m['load_build_input']()
+          bundle=Path('phase23l-source-bundle');bundle.mkdir(exist_ok=True)
+          files={}
+          for name,addr in targets.items():
+              data,paths=m['select_contract_input'](raw,name)
+              filename=name+'.json'
+              (bundle/filename).write_bytes(data)
+              source=json.loads(data)['sources']['contracts/'+name+'.sol']['content']
+              files[name]={'address':addr,'file':filename,
+                  'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),
+                  'sourceSha256':hashlib.sha256(source.encode()).hexdigest(),'sources':paths}
+          manifest={'status':'SOURCE_RUNTIME_MATCH','sourceCommit':os.environ['APPROVED_HEAD'],
+                    'build':build,'chainId':'0x560c','genesisHash':proof['genesisHash'],
+                    'compiler':'v0.8.24+commit.e11b9ed9','files':files,
+                    'block':proof['block'],'mainnetTransactions':0}
+          (bundle/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
+          print('BUNDLE_PASS', {'sourceCommit':manifest['sourceCommit'], 'contracts':[(k,v['bytes']) for k,v in files.items()]})
+          PY
+
+      - name: Preserve source and attestation artifact for isolated Explorer runner
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase23l-canonical-source-bundle
+          path: phase23l-source-bundle/
+          if-no-files-found: error
+          retention-days: 7
+
+  submit-local-source-metadata:
+    name: Publish at private Blockscout backend only; no chain/RPC/admin write
+    needs: reproducible-source-bundle
+    if: github.event.pull_request.number == 1112 && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase23j-zevaryq-source-runtime-proof-20261014'
+    runs-on: [self-hosted, linux, x64, kam-explorer-host]
+    timeout-minutes: 10
+    steps:
+      - name: Download independently compiled public source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: phase23l-canonical-source-bundle
+          path: phase23l-bundle
+
+      - name: Submit public sources to local backend without NGINX changes
+        shell: bash
+        env:
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, sys, time
+          from datetime import datetime,timezone
+          from pathlib import Path
+          from urllib.request import Request, build_opener, ProxyHandler
+          from urllib.error import HTTPError, URLError
+          bundle=Path('phase23l-bundle')
+          evidence=Path('phase23l-local-source-publication.json')
+          report={'phase':'23L','timeUTC':datetime.now(timezone.utc).isoformat(),
+                  'scope':'Blockscout contract-source metadata only',
+                  'chainWrites':0,'genesisOrValidatorChanges':0,'configChanges':0,
+                  'status':'HOLD','contracts':{}}
+          names=('WZVQ','ZVQFactory','ZVQRouter')
+          opener=build_opener(ProxyHandler({}))
+          def json_get(url):
+              with opener.open(Request(url, method='GET', headers={'Accept':'application/json'}), timeout=18) as r:
+                  if r.status!=200 or 'json' not in r.headers.get('Content-Type','').lower():
+                      raise ValueError('BACKEND_GET_INVALID_RESPONSE')
+                  data=r.read(500001)
+                  if len(data)>500000:raise ValueError('BACKEND_GET_OVERSIZED')
+              result=json.loads(data)
+              if not isinstance(result,dict):raise ValueError('BACKEND_GET_NOT_OBJECT')
+              return result
+          try:
+              h=subprocess.check_output(['hostname','-s'],text=True).strip()
+              if h!='kam-explorer-blockscout-01':raise RuntimeError('WRONG_EXPLORER_HOST')
+              ip=subprocess.check_output(['docker','inspect','-f','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}','backend'],text=True).strip()
+              if not re.fullmatch(r'(?:\d{1,3}\.){3}\d{1,3}',ip):
+                  raise RuntimeError('PRIVATE_BACKEND_ADDRESS_UNAVAILABLE')
+              base='http://'+ip+':4000'
+              manifest=json.loads((bundle/'manifest.json').read_text())
+              if (manifest['status']!='SOURCE_RUNTIME_MATCH' or
+                  manifest['sourceCommit']!=os.environ['APPROVED_HEAD'] or
+                  manifest['chainId']!='0x560c' or
+                  manifest['genesisHash']!='0xc0098606b543a5cb94d2e7e8e31d27d30c38acd7a309bbc39437d243f114596c' or
+                  tuple(manifest['files'].keys())!=names):
+                  raise RuntimeError('PROVENANCE_GATE_HOLD')
+              allowed={
+                'WZVQ':'0x99774C60e40a25b78870a26c7666B986f65c47F8',
+                'ZVQFactory':'0x36a416d3C74A5d4AF9Fd4826e010CE9B00289fc7',
+                'ZVQRouter':'0xd3C8d2cC1DD9B8ED8abAD3Cc916ADCBbc429d062',
+              }
+              for name in names:
+                  data=manifest['files'][name];address=allowed[name]
+                  entry={'address':address,'verified':False}
+                  report['contracts'][name]=entry
+                  if data['address'].lower()!=address.lower() or data['file']!=name+'.json':
+                      raise RuntimeError('CONTRACT_IDENTITY_MISMATCH_'+name)
+                  path=bundle/data['file'];raw=path.read_bytes()
+                  if hashlib.sha256(raw).hexdigest()!=data['sha256'] or len(raw)!=data['bytes']:
+                      raise RuntimeError('SOURCE_ARTIFACT_DIGEST_MISMATCH_'+name)
+                  original=json.loads(raw)['sources']['contracts/'+name+'.sol']['content']
+                  if hashlib.sha256(original.encode()).hexdigest()!=data['sourceSha256']:
+                      raise RuntimeError('SOURCE_CANONICAL_DIGEST_MISMATCH_'+name)
+                  url=base+'/api/v2/addresses/'+address
+                  before=json_get(url)
+                  if before.get('is_contract') is not True:
+                      raise RuntimeError('BACKEND_CONTRACT_IDENTITY_UNRELIABLE_'+name)
+                  if before.get('is_verified') is not True:
+                      form=[
+                        '--form','compiler_version='+manifest['compiler'],
+                        '--form','contract_name='+name,
+                        '--form','license_type=mit',
+                        '--form','autodetect_constructor_args=false',
+                        '--form','files[0]=@'+str(path)+';type=application/json',
+                      ]
+                      if name=='ZVQRouter':
+                          args=''.join(allowed[n][2:].lower().rjust(64,'0') for n in ('ZVQFactory','WZVQ'))
+                          form+=['--form','constructor_args='+args]
+                      dest=base+'/api/v2/smart-contracts/'+address+'/verification/via/standard-input'
+                      cmd=['curl','--silent','--show-error','--noproxy','*','--max-time','60',
+                           '--output','-','--write-out','\n%{http_code}']+form+[dest]
+                      response=subprocess.run(cmd,text=True,capture_output=True,timeout=70,check=False)
+                      if response.returncode!=0:
+                          entry['reason']='BACKEND_CURL_FAILED_'+str(response.returncode);break
+                      parts=response.stdout.rsplit('\n',1)
+                      if len(parts)!=2:entry['reason']='BACKEND_RESPONSE_INVALID';break
+                      body,http_code=parts
+                      entry['httpCode']=http_code
+                      try:parsed=json.loads(body)
+                      except ValueError:parsed={'message':body[:160]}
+                      entry['submissionMessage']=str(parsed.get('message',''))[:140]
+                      if http_code not in ('200','201','202'):
+                          entry['reason']='BACKEND_REJECTED';break
+                      entry['submitted']=True
+                  for trial in range(30):
+                      current=json_get(url)
+                      if current.get('is_verified') is True:
+                          entry['verified']=True
+                          break
+                      time.sleep(6)
+                  if not entry['verified']:
+                      entry['reason']='VERIFY_NOT_CONFIRMED';break
+                  smart=json_get(base+'/api/v2/smart-contracts/'+address)
+                  public=smart.get('source_code')
+                  entry['sourceExact']=isinstance(public,str) and (public==original)
+                  entry['sourceSha256']=hashlib.sha256(public.encode()).hexdigest() if isinstance(public,str) else None
+                  if not entry['sourceExact']:
+                      entry['reason']='PUBLIC_SOURCE_NOT_EXACT';break
+              if len(report['contracts'])==3 and all(v['verified'] and v.get('sourceExact') for v in report['contracts'].values()):
+                  report['status']='PASS_ALL_THREE_PUBLIC_SOURCE_VERIFIED'
+          except Exception as error:
+              report['error']=type(error).__name__+': '+str(error)[:160]
+          finally:
+              evidence.write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+              print(json.dumps(report,indent=2,sort_keys=True))
+          sys.exit(0 if report['status'].startswith('PASS') else 2)
+          PY
+
+      - name: Preserve audit of local metadata submission, even on HOLD
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase23l-local-blockscout-publication-result
+          path: phase23l-local-source-publication.json
+          if-no-files-found: warn
+          retention-days: 30
