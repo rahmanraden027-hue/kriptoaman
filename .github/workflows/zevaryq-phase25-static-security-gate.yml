@@ -1,0 +1,47 @@
+name: Phase 25 ZEVARYQ DEX Security Triage (READ-ONLY)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase25-static-security-gate.yml'
+      - 'scripts/zevaryq-phase25-security-preflight.py'
+      - 'docs/PHASE25_ZEVARYQ_DEX_SECURITY_ASSET_GATES_2026-10-14.md'
+permissions:
+  contents: read
+
+jobs:
+  source-safety-inventory:
+    name: Source provenance scope and security review HOLD
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase25-zevaryq-dex-security-asset-gate-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fail-closed static triage only; no external services
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${LIQUIDITY_PRIVATE_KEY:-}"
+          python3 -m py_compile scripts/zevaryq-phase25-security-preflight.py
+          python3 scripts/zevaryq-phase25-security-preflight.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.loads(Path('artifacts/zevaryq-phase25-static-gate.json').read_text())
+          assert a['status']=='AUDIT_SCOPE_EVIDENCE_PASS_PUBLIC_SWAP_HOLD'
+          assert not a['publicSwapAuthorized'] and not a['liquidityAuthorized'] and not a['walletTransactionsAuthorized']
+          assert a['securityAudit']=='INDEPENDENT_REPORT_NOT_PROVIDED'
+          assert a['mainnetTransactions']==0 and a['productionChanges']==0
+          assert len(a['findings'])==5 and len(a['staticChecks'])==7
+          print('PHASE25_STATIC_SCOPE_VALIDATED; SWAP_AND_LIQUIDITY_HOLD')
+          PY
+      - name: Retain audit and refusal evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase25-zevaryq-security-readonly
+          path: artifacts/zevaryq-phase25-static-gate.json
+          retention-days: 30
+          if-no-files-found: warn
