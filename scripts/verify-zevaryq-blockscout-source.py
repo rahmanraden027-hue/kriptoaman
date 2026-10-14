@@ -7,6 +7,8 @@ Requires independent Phase 23J source/runtime attestation to have already passed
 import hashlib
 import json
 import os
+import posixpath
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -71,10 +73,44 @@ def load_build_input():
     if len(candidates) != 1:
         raise RuntimeError(f"EXPECTED_ONE_REPRODUCIBLE_BUILD_INFO_FOUND_{len(candidates)}")
     path, payload = candidates[0]
-    content = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
-    if len(content) > 5_000_000:
-        raise RuntimeError("BUILD_INPUT_UNEXPECTEDLY_LARGE")
-    return content, path.name
+    return payload, path.name
+
+
+def select_contract_input(payload, name):
+    """Submit only a target and its transitive imports to avoid nginx 413.
+
+    The original compiler settings and exact source units are preserved.
+    Blockscout independently recompiles and checks complete runtime metadata.
+    """
+    sources = payload["sources"]
+    expected = "contracts/" + name + ".sol"
+    if expected not in sources:
+        raise RuntimeError("SOURCE_PATH_NOT_FOUND_" + name)
+    required = set()
+
+    def visit(path):
+        if path in required:
+            return
+        src = sources.get(path)
+        if not isinstance(src, dict) or not isinstance(src.get("content"), str):
+            raise RuntimeError("MISSING_SOURCE_CONTENT_" + path)
+        required.add(path)
+        imports = re.findall(r'import\\s+(?:[^;]*?\\s+from\\s+)?["\\\']([^"\\\']+)["\\\']\\s*;', src["content"])
+        for sub in imports:
+            if not sub.startswith("."):
+                raise RuntimeError("UNEXPECTED_NON_RELATIVE_IMPORT_" + sub)
+            visit(posixpath.normpath(posixpath.join(posixpath.dirname(path), sub)))
+
+    visit(expected)
+    selected = {
+        "language": payload["language"],
+        "sources": {p: sources[p] for p in sorted(required)},
+        "settings": payload["settings"],
+    }
+    content = json.dumps(selected, separators=(",", ":"), sort_keys=True).encode()
+    if len(content) > 30000:
+        raise RuntimeError("TARGETED_INPUT_EXCEEDS_30KB_" + name)
+    return content, sorted(required)
 
 
 def post_standard_input(name, address, input_path):
@@ -130,18 +166,20 @@ def main():
             p = previous["contracts"][PROOF_KEYS[name]]
             if not p.get("match") or str(p.get("address", "")).lower() != address.lower():
                 raise RuntimeError("SOURCE_RUNTIME_GATE_NOT_PASS_FOR_" + name)
-        content, build_file = load_build_input()
+        payload, build_file = load_build_input()
         evidence["buildInfoName"] = build_file
-        evidence["standardJsonInputSha256"] = hashlib.sha256(content).hexdigest()
-        evidence["standardJsonInputBytes"] = len(content)
         # Stored under temporary build output, not committed and not uploaded as a log.
         form_file = TRADE / "out/phase23k-standard-input.json"
-        form_file.write_bytes(content)
         for name, address in CONTRACTS.items():
             entry = evidence["contracts"][name] = {"address": address, "verified": False}
             if current_verification(address):
                 entry.update({"alreadyVerified": True, "verified": True})
                 continue
+            content, source_paths = select_contract_input(payload, name)
+            entry["inputSha256"] = hashlib.sha256(content).hexdigest()
+            entry["inputBytes"] = len(content)
+            entry["sourcePaths"] = source_paths
+            form_file.write_bytes(content)
             reply = post_standard_input(name, address, form_file)
             entry["httpStatus"] = reply["http"]
             entry["curlExit"] = reply["curlExit"]
