@@ -5,7 +5,9 @@ on:
     paths:
       - 'src/data/zevaryqOfficialMarkets.js'
       - 'src/services/zevaryqSwap.js'
+      - 'src/services/zevaryqDexLiquidityGate.js'
       - 'tests/zevaryq-official-market-admission.test.mjs'
+      - 'tests/zevaryq-dex-live-liquidity-gate.test.mjs'
       - 'docs/PHASE26C_ZEVARYQ_OFFICIAL_MARKET_GATE_2026-10-14.md'
       - '.github/workflows/zevaryq-phase26c-market-admission.yml'
 
@@ -33,7 +35,8 @@ jobs:
           test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${LIQUIDITY_PRIVATE_KEY:-}"
           node --check src/data/zevaryqOfficialMarkets.js
           node --check src/services/zevaryqSwap.js
-          node --test tests/zevaryq-official-market-admission.test.mjs tests/zevaryq-universal-wallet-swap.test.mjs tests/zevaryq-dex-candidate.test.mjs
+          node --check src/services/zevaryqDexLiquidityGate.js
+          node --test tests/zevaryq-official-market-admission.test.mjs tests/zevaryq-dex-live-liquidity-gate.test.mjs tests/zevaryq-universal-wallet-swap.test.mjs tests/zevaryq-dex-candidate.test.mjs
           node --input-type=module - <<'NODE'
           import { ZEVARYQ_OFFICIAL_SWAP_MARKETS, getApprovedZevaryqOfficialMarket } from './src/data/zevaryqOfficialMarkets.js';
           if (ZEVARYQ_OFFICIAL_SWAP_MARKETS.length !== 0) throw new Error('OFFICIAL_MARKET_LIST_MUST_BE_EMPTY');
