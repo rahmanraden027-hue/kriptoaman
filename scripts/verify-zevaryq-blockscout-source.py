@@ -95,7 +95,7 @@ def select_contract_input(payload, name):
         if not isinstance(src, dict) or not isinstance(src.get("content"), str):
             raise RuntimeError("MISSING_SOURCE_CONTENT_" + path)
         required.add(path)
-        imports = re.findall(r'import\\s+(?:[^;]*?\\s+from\\s+)?["\\\']([^"\\\']+)["\\\']\\s*;', src["content"])
+        imports = re.findall(r'import\s+"([^"]+)"\s*;', src["content"])
         for sub in imports:
             if not sub.startswith("."):
                 raise RuntimeError("UNEXPECTED_NON_RELATIVE_IMPORT_" + sub)
