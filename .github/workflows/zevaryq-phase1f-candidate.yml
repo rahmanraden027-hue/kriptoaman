@@ -1,0 +1,47 @@
+name: Phase 1F ZEVARYQ Remediation V2 Candidate Forkless Tests
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase1f-candidate.yml'
+      - 'chain/zevaryq-mainnet/trading/contracts/ZVQRouterV2Candidate.sol'
+      - 'chain/zevaryq-mainnet/trading/test/ZVQDEXPhase1FRemediation.t.sol'
+      - 'docs/KASA_PHASE1F_ZEVARYQ_REMediation_CANDIDATE_2026-10-14.md'
+permissions:
+  contents: read
+jobs:
+  candidate-local-only:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase1f-zvq-router-v2-remediation-candidate-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: chain/zevaryq-mainnet/trading
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Assert no network credential or deployment intent
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${ZEVARYQ_RPC_URL:-}"
+          echo 'FORKLESS LOCAL EVM / NO mainnet tx / no RPC / no production write'
+      - name: Compile and exercise six local candidate scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p phase1f-evidence
+          forge build --evm-version paris 2>&1 | tee phase1f-evidence/build.log
+          forge test --match-path test/ZVQDEXPhase1FRemediation.t.sol --evm-version paris -vv 2>&1 | tee phase1f-evidence/test.log
+      - name: Preserve exact build and test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zevaryq-phase1f-branch-only-evidence
+          path: chain/zevaryq-mainnet/trading/phase1f-evidence/
+          if-no-files-found: warn
+          retention-days: 30
