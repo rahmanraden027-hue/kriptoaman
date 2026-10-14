@@ -1,0 +1,47 @@
+name: ZEVARYQ DEX Source Runtime Proof
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-zevaryq-dex-source-runtime.py'
+      - '.github/workflows/zevaryq-dex-source-runtime-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  attest-source-to-onchain:
+    name: Read-only source/runtime attestation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Build Solidity 0.8.24 / Paris
+        working-directory: chain/zevaryq-mainnet/trading
+        shell: bash
+        run: |
+          set -euo pipefail
+          forge build --force --evm-version paris
+
+      - name: Check attestor syntax
+        run: python3 -m py_compile scripts/verify-zevaryq-dex-source-runtime.py
+
+      - name: Compare exact runtime including metadata and validated immutables
+        run: python3 scripts/verify-zevaryq-dex-source-runtime.py
+
+      - name: Upload fail-closed evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase23j-zevaryq-source-runtime-evidence
+          path: artifacts/phase23j-source-runtime-evidence.json
+          if-no-files-found: warn
+          retention-days: 30
