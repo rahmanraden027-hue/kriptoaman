@@ -1,0 +1,50 @@
+name: Phase 26B ZEVARYQ DEX High Medium Adversarial Reproduction (LOCAL ONLY)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase26b-adversarial.yml'
+      - 'chain/zevaryq-mainnet/trading/test/ZVQDEXSlitherTriage26B.t.sol'
+      - 'docs/PHASE26B_ZEVARYQ_SLITHER_TRIAGE_2026-10-14.md'
+
+permissions:
+  contents: read
+
+jobs:
+  high-medium-reproduction:
+    name: Forge isolated test vectors, no mainnet write
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase26b-zevaryq-dex-adversarial-tests-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: chain/zevaryq-mainnet/trading
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Confirm no deploy capability or secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${LIQUIDITY_PRIVATE_KEY:-}"
+          echo 'MODE: forkless in-memory EVM tests; no broadcast or RPC'
+      - name: Build and run threat-oriented tests without real tokens
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p phase26b-evidence
+          forge build --evm-version paris
+          forge test --match-path test/ZVQDEXSlitherTriage26B.t.sol --evm-version paris -vvv 2>&1 | tee phase26b-evidence/forge-26b.log
+      - name: Retain reproducible regression log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase26b-local-adversarial-test-evidence
+          path: chain/zevaryq-mainnet/trading/phase26b-evidence/forge-26b.log
+          if-no-files-found: warn
+          retention-days: 30
