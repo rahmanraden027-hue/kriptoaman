@@ -1,0 +1,81 @@
+name: Phase 26 ZEVARYQ DEX Independent-Audit Handoff (Read-Only)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zevaryq-phase26-security-scan.yml'
+      - 'scripts/zevaryq-phase26-security-summary.py'
+      - 'docs/PHASE26_ZEVARYQ_EXTERNAL_AUDIT_HANDOFF_2026-10-14.md'
+
+permissions:
+  contents: read
+
+jobs:
+  independent-audit-preflight:
+    name: Slither static analysis (NOT an independent audit)
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase26-zevaryq-independent-audit-handoff-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      FOUNDRY_PROFILE: default
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pinned Slither static analyzer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install 'slither-analyzer==0.11.6'
+          slither --version
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Rebuild original untouched Solidity source (no network writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${LIQUIDITY_PRIVATE_KEY:-}"
+          cd chain/zevaryq-mainnet/trading
+          forge build --force --evm-version paris
+
+      - name: Run Slither and always retain preliminary findings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          set +e
+          (cd chain/zevaryq-mainnet/trading && slither . --exclude-dependencies --filter-paths 'test/|script/' --json "$GITHUB_WORKSPACE/artifacts/phase26-slither-raw.json")
+          slither_rc=$?
+          set -e
+          python3 scripts/zevaryq-phase26-security-summary.py artifacts/phase26-slither-raw.json "$slither_rc"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path('artifacts/phase26-static-security-summary.json').read_text())
+          assert p['status']=='AUTOMATED_SCAN_COMPLETE_EXTERNAL_AUDIT_HOLD'
+          assert p['independentSecurityAudit']=='NOT_PERFORMED'
+          assert p['publicSwapAuthorized'] is False and p['liquidityAuthorized'] is False
+          assert p['transactionCountByThisWorkflow']==0
+          print('STATIC_SCAN_COMPLETE; EXTERNAL_SECURITY_REVIEW_AND_ASSET_VERIFICATION_STILL_REQUIRED')
+          PY
+
+      - name: Archive raw scanner output and conservative gate result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase26-zevaryq-security-static-scan
+          path: |
+            artifacts/phase26-slither-raw.json
+            artifacts/phase26-static-security-summary.json
+          if-no-files-found: warn
+          retention-days: 30
