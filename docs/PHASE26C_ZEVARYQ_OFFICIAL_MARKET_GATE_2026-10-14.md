@@ -29,3 +29,20 @@ This is a **defense-in-depth candidate**, not a cryptographic attestation that a
 - [Issue #1115 — Independent audit and quote-asset gate](https://github.com/rahmanraden027-hue/kriptoaman/issues/1115).
 
 **Strictly forbidden in Phase 26C:** contract changes to deployed addresses, new mainnet pair creation, issuance/bridge token deployment, crypto transfers, wrapping, liquidity, market prices fabricated from spot quotes, merges, production frontend deployments, DNS/RPC/validator/genesis/keys change. PR CI may run offline Node source-only tests. No independent auditor has signed off; no genuine ZEVARYQ USDT/USDC contract is currently approved by the available evidence.
+
+
+## Phase 26D hardening — read-only real-liquidity and wrapped-backing gate
+14 October 2026 ~10:34 WIB. Added **on this same draft branch** without merging, deploying, signing, creating pools, or changing mainnet state.
+
+A future token's inclusion in the reviewed official allowlist is **not enough** to enable wallet quotes or swaps. `src/services/zevaryqDexLiquidityGate.js` injects a read-only Viem client and refuses an admitted market until all of the following are witnessed on chain at runtime:
+
+- Chain ID 22028 (enforced by the parent service), canonical Factory/Router/WZVQ binding, exact token and approved pair addresses.
+- `Factory.getPair(WZVQ, token) == pairAddress`; deployed code exists at the approved Pair.
+- Pair `token0/token1` equal the canonical WZVQ/token addresses in the expected order.
+- Both `getReserves()` balances are strictly positive, and LP totalSupply exceeds the initial permanently locked 1000 units.
+- WZVQ circulating `totalSupply > 0`, and the wrapper contract's native ZVQ balance is at least the circulating wrapped supply.
+- **Service-level transaction signing lock**: `executeZevaryqSwap` itself throws unless `VITE_ZEVARYQ_TRANSACTIONS_ENABLED === 'true'` even when a separate UI check is bypassed. This is defense in depth, **not** permission to flip that flag.
+
+On-chain reads may be stale after execution, and positive reserves cannot prove issuer backing, fair pricing, custody, independent audits or economic safety. A separate signed auditor report, backed quote asset, treasury authorization, replay/slippage limits and QBFT finality are still required. The official market registry is intentionally empty; **no market was listed or activated** by this change. The 9 mocked-RPC tests are controlled unit tests, not proofs of existing funded pools.
+
+Evidence: [GitHub Actions run #38506890961](https://github.com/rahmanraden027-hue/kriptoaman/actions/runs/38506890961), **24/24 Node regression tests PASS**, zero failures, zero skips. The test runner never connects to mainnet and never sends transactions.
