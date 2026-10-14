@@ -7,6 +7,7 @@ import {
   parseUnits,
 } from 'viem';
 import { ZEVARYQ } from '@/theme/zevaryqWallet';
+import { getApprovedZevaryqOfficialMarket, ZEVARYQ_CANONICAL_DEX } from '@/data/zevaryqOfficialMarkets';
 
 const ROUTER_ADDRESS = import.meta.env.VITE_ZEVARYQ_SWAP_ROUTER?.trim() || '';
 const WZVQ_ADDRESS = import.meta.env.VITE_ZEVARYQ_WZVQ?.trim() || '';
@@ -142,7 +143,16 @@ function loadTokens() {
       if (!isAddress(token.address) || !Number.isInteger(token.decimals) || token.decimals < 0 || token.decimals > 36) return false;
       seen.add(token.symbol);
       return true;
-    });
+    })
+    // An env-provided address or matching ERC-20 symbol is NOT admission.
+    // The reviewed official-market registry is empty until an independent
+    // signed security audit and real issuer/bridge/backing evidence are approved.
+    .filter((token) => Boolean(getApprovedZevaryqOfficialMarket({
+      chainId: ZEVARYQ.chainId,
+      router: ROUTER_ADDRESS,
+      wzvq: WZVQ_ADDRESS,
+      tokenAddress: token.address,
+    })));
 }
 
 export const ZEVARYQ_SWAP_TOKENS = Object.freeze(loadTokens());
@@ -150,8 +160,10 @@ export const ZEVARYQ_SWAP_TOKENS = Object.freeze(loadTokens());
 export function getZevaryqSwapConfiguration() {
   const reasons = [];
   if (!isAddress(ROUTER_ADDRESS)) reasons.push('VITE_ZEVARYQ_SWAP_ROUTER is missing or invalid');
+  else if (ROUTER_ADDRESS.toLowerCase() !== ZEVARYQ_CANONICAL_DEX.router.toLowerCase()) reasons.push('Router does not match published ZEVARYQ Router');
   if (!isAddress(WZVQ_ADDRESS)) reasons.push('VITE_ZEVARYQ_WZVQ is missing or invalid');
-  if (!ZEVARYQ_SWAP_TOKENS.length) reasons.push('VITE_ZEVARYQ_SWAP_TOKENS_JSON has no valid verified token contracts');
+  else if (WZVQ_ADDRESS.toLowerCase() !== ZEVARYQ_CANONICAL_DEX.wzvq.toLowerCase()) reasons.push('Wrapper does not match published WZVQ');
+  if (!ZEVARYQ_SWAP_TOKENS.length) reasons.push('No release-approved, issuer/bridge-provenance-checked official ZEVARYQ quote market exists');
   return {
     configured: reasons.length === 0,
     router: isAddress(ROUTER_ADDRESS) ? ROUTER_ADDRESS : null,
