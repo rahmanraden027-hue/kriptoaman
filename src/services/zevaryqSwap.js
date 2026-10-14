@@ -7,6 +7,8 @@ import {
   parseUnits,
 } from 'viem';
 import { ZEVARYQ } from '@/theme/zevaryqWallet';
+import { getApprovedZevaryqOfficialMarket, ZEVARYQ_CANONICAL_DEX } from '@/data/zevaryqOfficialMarkets';
+import { verifyZevaryqDexLiquidityGate } from '@/services/zevaryqDexLiquidityGate';
 
 const ROUTER_ADDRESS = import.meta.env.VITE_ZEVARYQ_SWAP_ROUTER?.trim() || '';
 const WZVQ_ADDRESS = import.meta.env.VITE_ZEVARYQ_WZVQ?.trim() || '';
@@ -142,7 +144,16 @@ function loadTokens() {
       if (!isAddress(token.address) || !Number.isInteger(token.decimals) || token.decimals < 0 || token.decimals > 36) return false;
       seen.add(token.symbol);
       return true;
-    });
+    })
+    // An env-provided address or matching ERC-20 symbol is NOT admission.
+    // The reviewed official-market registry is empty until an independent
+    // signed security audit and real issuer/bridge/backing evidence are approved.
+    .filter((token) => Boolean(getApprovedZevaryqOfficialMarket({
+      chainId: ZEVARYQ.chainId,
+      router: ROUTER_ADDRESS,
+      wzvq: WZVQ_ADDRESS,
+      tokenAddress: token.address,
+    })));
 }
 
 export const ZEVARYQ_SWAP_TOKENS = Object.freeze(loadTokens());
@@ -150,8 +161,10 @@ export const ZEVARYQ_SWAP_TOKENS = Object.freeze(loadTokens());
 export function getZevaryqSwapConfiguration() {
   const reasons = [];
   if (!isAddress(ROUTER_ADDRESS)) reasons.push('VITE_ZEVARYQ_SWAP_ROUTER is missing or invalid');
+  else if (ROUTER_ADDRESS.toLowerCase() !== ZEVARYQ_CANONICAL_DEX.router.toLowerCase()) reasons.push('Router does not match published ZEVARYQ Router');
   if (!isAddress(WZVQ_ADDRESS)) reasons.push('VITE_ZEVARYQ_WZVQ is missing or invalid');
-  if (!ZEVARYQ_SWAP_TOKENS.length) reasons.push('VITE_ZEVARYQ_SWAP_TOKENS_JSON has no valid verified token contracts');
+  else if (WZVQ_ADDRESS.toLowerCase() !== ZEVARYQ_CANONICAL_DEX.wzvq.toLowerCase()) reasons.push('Wrapper does not match published WZVQ');
+  if (!ZEVARYQ_SWAP_TOKENS.length) reasons.push('No release-approved, issuer/bridge-provenance-checked official ZEVARYQ quote market exists');
   return {
     configured: reasons.length === 0,
     router: isAddress(ROUTER_ADDRESS) ? ROUTER_ADDRESS : null,
@@ -187,6 +200,9 @@ export async function verifyZevaryqSwapContracts() {
     throw new Error('Swap router wrapped-native contract does not match configured WZVQ.');
   }
   if (!isAddress(factoryAddress)) throw new Error('Swap router returned an invalid factory address.');
+  if (factoryAddress.toLowerCase() !== ZEVARYQ_CANONICAL_DEX.factory.toLowerCase()) {
+    throw new Error('Router factory binding does not match the official ZEVARYQ Factory.');
+  }
   await requireContract(factoryAddress, 'Swap factory');
 
   await Promise.all(config.tokens.map(async (token) => {
@@ -200,6 +216,20 @@ export async function verifyZevaryqSwapContracts() {
     if (Number(decimals) !== token.decimals) {
       throw new Error(`${token.symbol} registry decimals do not match its on-chain contract.`);
     }
+    const admittedMarket = getApprovedZevaryqOfficialMarket({
+      chainId: ZEVARYQ.chainId,
+      router: config.router,
+      factory: factoryAddress,
+      wzvq: config.wzvq,
+      tokenAddress: token.address,
+    });
+    if (!admittedMarket) throw new Error(`${token.symbol} has no release-approved official market.`);
+    // An allowlist entry or a token's self-reported symbol is not proof that a
+    // live, funded trading pool exists. Double-check the Factory, Pair, reserves,
+    // LP total supply, and wrapped ZVQ native backing read-only.
+    await verifyZevaryqDexLiquidityGate({
+      client: publicClient, tokenAddress: token.address, market: admittedMarket,
+    });
   }));
 
   return { ...config, factory: factoryAddress, verified: true };
@@ -272,6 +302,11 @@ async function requireWalletOnZevaryq(walletClient, account) {
 }
 
 export async function executeZevaryqSwap({ walletClient, account, quote }) {
+  // Defense in depth: even if UI/provider guards are bypassed, the service
+  // cannot sign while the explicit network-wide transaction gate is disabled.
+  if (import.meta.env.VITE_ZEVARYQ_TRANSACTIONS_ENABLED !== 'true') {
+    throw new Error('ZEVARYQ transactions are locked pending release authorization.');
+  }
   if (!quote || quote.chainId !== ZEVARYQ.chainId) throw new Error('A fresh ZEVARYQ on-chain quote is required.');
   if (Date.now() - Number(quote.quotedAt || 0) > 60_000) throw new Error('Quote expired. Refresh the quote before signing.');
   await requireWalletOnZevaryq(walletClient, account);

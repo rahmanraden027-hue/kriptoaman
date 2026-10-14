@@ -1,0 +1,45 @@
+name: Phase 26C ZEVARYQ Official-Market Fail-Closed Gate (TEST-ONLY)
+
+on:
+  pull_request:
+    paths:
+      - 'src/data/zevaryqOfficialMarkets.js'
+      - 'src/services/zevaryqSwap.js'
+      - 'src/services/zevaryqDexLiquidityGate.js'
+      - 'tests/zevaryq-official-market-admission.test.mjs'
+      - 'tests/zevaryq-dex-live-liquidity-gate.test.mjs'
+      - 'docs/PHASE26C_ZEVARYQ_OFFICIAL_MARKET_GATE_2026-10-14.md'
+      - '.github/workflows/zevaryq-phase26c-market-admission.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  market-admission-proof:
+    name: Refuse spoofed market/issuer tokens; never sign
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase26c-zevaryq-official-market-admission-20261014'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify zero admitted markets and no secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_KEY:-}${MNEMONIC:-}${DEPLOYER_PRIVATE_KEY:-}${LIQUIDITY_PRIVATE_KEY:-}"
+          node --check src/data/zevaryqOfficialMarkets.js
+          node --check src/services/zevaryqSwap.js
+          node --check src/services/zevaryqDexLiquidityGate.js
+          node --test tests/zevaryq-official-market-admission.test.mjs tests/zevaryq-dex-live-liquidity-gate.test.mjs tests/zevaryq-universal-wallet-swap.test.mjs tests/zevaryq-dex-candidate.test.mjs
+          node --input-type=module - <<'NODE'
+          import { ZEVARYQ_OFFICIAL_SWAP_MARKETS, getApprovedZevaryqOfficialMarket } from './src/data/zevaryqOfficialMarkets.js';
+          if (ZEVARYQ_OFFICIAL_SWAP_MARKETS.length !== 0) throw new Error('OFFICIAL_MARKET_LIST_MUST_BE_EMPTY');
+          if (getApprovedZevaryqOfficialMarket({tokenAddress:'0x1111111111111111111111111111111111111111'}) !== null) throw new Error('TOKEN_SPOOFING_GATE_OPEN');
+          console.log('PHASE26C_OFFICIAL_MARKET_ADMISSION_DEFAULT_DENY_PASS; PUBLIC_SWAP_HOLD');
+          NODE
