@@ -48,13 +48,16 @@ def load_build_input():
     candidates = []
     for path in (TRADE / "out/build-info").glob("*.json"):
         data = json.loads(path.read_text())
-        compiler = str(data.get("solcLongVersion", ""))
-        compiler = compiler if compiler.startswith("v") else "v" + compiler
-        if compiler != EXPECTED_COMPILER:
+        # Foundry build-info reports only 0.8.24 (the canonical solc release).
+        # The full Blockscout compiler identifier is pinned separately.
+        if str(data.get("solcVersion", "")) != "0.8.24":
             continue
-        payload = data.get("input")
-        if not isinstance(payload, dict) or payload.get("language") != "Solidity":
+        raw_input = data.get("input")
+        if not isinstance(raw_input, dict) or raw_input.get("language") != "Solidity":
             continue
+        # Remove Foundry-only input keys (allowPaths/basePath/includePaths/version)
+        # which solc standard JSON and Blockscout must not receive.
+        payload = {key: raw_input[key] for key in ("language", "sources", "settings")}
         settings = payload.get("settings") or {}
         optimizer = settings.get("optimizer") or {}
         if (settings.get("evmVersion") != "paris" or
