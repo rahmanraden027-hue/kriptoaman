@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import NodeTopologyScene from './NodeTopologyScene';
 import { ArrowRight, Globe2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DATA_STATE } from '@/lib/dataState';
@@ -85,6 +86,8 @@ function NetworkGlobe({ assets, zevaryq }) {
   const networkState = zevaryq?.networkState || DATA_STATE.CHECKING;
   const active = [DATA_STATE.LIVE, DATA_STATE.VERIFIED].includes(networkState);
   const nodes = selectOrbitAssets(assets);
+  const [webglReady, setWebglReady] = useState(false);
+  const verifiedHead = active && zevaryq?.network?.verified === true && Number.isSafeInteger(block) && block > 0 ? block : null;
 
   return (
     <div
@@ -96,7 +99,7 @@ function NetworkGlobe({ assets, zevaryq }) {
       <div className="absolute inset-[5%] rounded-full bg-[radial-gradient(circle_at_43%_32%,rgba(56,189,248,.28),rgba(3,10,22,.70)_43%,rgba(1,6,14,.98)_72%)] shadow-[0_0_95px_rgba(14,165,233,.17),inset_0_0_60px_rgba(56,189,248,.10)]" />
       <div className="absolute inset-[8%] rounded-full border border-cyan-300/25 shadow-[inset_0_0_42px_rgba(34,211,238,.10)]" />
 
-      <svg className="absolute inset-[8%] h-[84%] w-[84%] opacity-80" viewBox="0 0 400 400" role="img" aria-label="KriptoAman visual topology with verified ZEVARYQ core">
+      <svg className={"absolute inset-[8%] h-[84%] w-[84%] " + (webglReady ? "opacity-0 pointer-events-none" : "opacity-80")} aria-hidden={webglReady || undefined} viewBox="0 0 400 400" role="img" aria-label="KriptoAman visual topology with verified ZEVARYQ core">
         <defs>
           <radialGradient id="cc-globe-v1" cx="45%" cy="34%" r="68%">
             <stop offset="0%" stopColor="rgba(14,165,233,.28)" />
@@ -123,6 +126,8 @@ function NetworkGlobe({ assets, zevaryq }) {
         </g>
       </svg>
 
+      <NodeTopologyScene assets={nodes} verifiedHead={verifiedHead} onReady={setWebglReady} />
+
       <div className="absolute inset-[20%] rounded-full border border-amber-300/24 motion-safe:animate-[spin_24s_linear_infinite] motion-reduce:animate-none" data-command-orbit="calm" aria-hidden="true">
         <span className="absolute left-1/2 top-[-3px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,.9)] motion-safe:animate-pulse motion-reduce:animate-none" />
         <span className="absolute bottom-[-3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.9)] motion-safe:animate-pulse motion-reduce:animate-none" />
@@ -144,7 +149,7 @@ function NetworkGlobe({ assets, zevaryq }) {
 
       <div className="absolute inset-x-[11%] bottom-[2%] z-20 flex items-center justify-center gap-2 rounded-full border border-white/[0.06] bg-[#030812]/78 px-3 py-1.5 text-center text-[8px] font-black uppercase tracking-[0.12em] text-slate-300 backdrop-blur">
         <Globe2 className="h-3 w-3 text-cyan-300" aria-hidden="true" />
-        Visual topology · verified core data only
+        3D asset topology · illustrative positions · verified core data only
       </div>
     </div>
   );
@@ -294,3 +299,4 @@ export default function CommandCenterHero({ market, zevaryq }) {
     </section>
   );
 }
+
