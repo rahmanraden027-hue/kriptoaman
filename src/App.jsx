@@ -6,6 +6,7 @@ import { LanguageProvider } from '@/lib/LanguageContext';
 import HomeV10 from './pages/HomeV10';
 
 const FullAppShell = lazy(() => import('./FullAppShell'));
+const IntelligenceCenter = lazy(() => import('./pages/IntelligenceCenter'));
 const NetworkGatePreview = lazy(() => import('./pages/NetworkGatePreview'));
 
 function AppRouteGate() {
@@ -20,6 +21,14 @@ function AppRouteGate() {
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
+
+  if (pathname === '/intelligence' || pathname === '/intelligence/') {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#020711] px-5 py-12 text-slate-300" role="status">Memuat Intelligence Center…</div>}>
+        <IntelligenceCenter />
+      </Suspense>
+    );
+  }
 
   if (pathname === '/preview/network-gate') {
     return (

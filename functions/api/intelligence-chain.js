@@ -1,0 +1,63 @@
+// Read-only, fixed-provider observation API. Never accepts arbitrary RPC methods, URLs or wallet addresses.
+const RPC = Object.freeze({
+  ETH: 'https://ethereum-rpc.publicnode.com',
+  SOL: 'https://api.mainnet-beta.solana.com',
+});
+const BTC = 'https://mempool.space/api';
+const SOURCE = Object.freeze({ ETH: 'PublicNode Ethereum', BTC: 'Mempool.space Bitcoin', SOL: 'Solana mainnet RPC' });
+const ID_PATTERN = /^[a-zA-Z0-9]{20,100}$/;
+const validInt = value => Number.isSafeInteger(value) && value >= 0;
+const hexInt = value => typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value) ? Number.parseInt(value,16) : null;
+async function readJson(fetcher, url, options, signal) {
+  const response = await fetcher(url,{...options,redirect:'error',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
+  if(!response.ok)throw new Error('Provider request unsuccessful');
+  return await response.json();
+}
+async function rpc(fetcher, network, method, params, signal) {
+  const payload=await readJson(fetcher,RPC[network],{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),
+  },signal);
+  if(payload?.error||payload?.result===null||payload?.result===undefined)throw new Error('RPC observation unavailable');
+  return payload.result;
+}
+export async function readObservation(network, fetcher=fetch) {
+  if(!Object.hasOwn(SOURCE,network))throw new Error('Unsupported network');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  const start=Date.now();
+  try {
+    let height,txCount,ids,blockHash;
+    if(network==='ETH'){
+      const block=await rpc(fetcher,network,'eth_getBlockByNumber',['latest',false],controller.signal);
+      height=hexInt(block?.number);blockHash=block?.hash;
+      if(!Array.isArray(block?.transactions))throw new Error('Invalid transaction list');
+      txCount=block.transactions.length;ids=block.transactions;
+    }else if(network==='BTC'){
+      const blocks=await readJson(fetcher,BTC+'/blocks',{},controller.signal);
+      const block=blocks?.[0];height=block?.height;txCount=block?.tx_count;blockHash=block?.id;
+      if(typeof blockHash!=='string'||!(/^[0-9a-f]{64}$/i.test(blockHash)))throw new Error('Invalid Bitcoin hash');
+      ids=await readJson(fetcher,BTC+'/block/'+blockHash+'/txids',{},controller.signal);
+    }else{
+      // Finalized slot is not an Ethereum-style block height.
+      height=await rpc(fetcher,network,'getSlot',[{commitment:'finalized'}],controller.signal);
+      if(!validInt(height))throw new Error('Invalid finalized slot');
+      const block=await rpc(fetcher,network,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],controller.signal);
+      ids=block?.signatures;blockHash=block?.blockhash;txCount=Array.isArray(ids)?ids.length:null;
+    }
+    if(!validInt(height)||!validInt(txCount)||!Array.isArray(ids)||typeof blockHash!=='string'||!ID_PATTERN.test(blockHash))throw new Error('Invalid provider payload');
+    const sample=ids.filter(id=>typeof id==='string'&&ID_PATTERN.test(id)).slice(0,16);
+    if(txCount!==ids.length||sample.length!==Math.min(txCount,16))throw new Error('Incomplete provider response');
+    return {network,height,blockHash,txCount,ids:sample,observedAt:new Date().toISOString(),responseMs:Date.now()-start,source:SOURCE[network],status:'OBSERVED'};
+  }finally{clearTimeout(timer);}
+}
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=10, s-maxage=30':'no-store','X-Content-Type-Options':'nosniff'}});
+export async function onRequestGet({request}) {
+  const network=new URL(request.url).searchParams.get('network');
+  if(!Object.hasOwn(SOURCE,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
+  try{return json(await readObservation(network));}
+  catch{return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable'},503);}
+}
+export function onRequest({request}) {
+  return request.method==='GET'?onRequestGet({request}):json({status:'UNAVAILABLE',error:'GET only'},405);
+}

@@ -142,6 +142,13 @@ export default function HomeV10() {
 
         <section data-command-layer="intelligence" aria-label="KriptoAman intelligence layer" className="space-y-3">
           <CommandShortcutRail />
+          <Link
+            to="/intelligence"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-cyan-300/20 bg-[#06101d] px-4 py-3 text-xs font-black text-cyan-200 hover:border-cyan-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/80"
+          >
+            <span>3D Blockchain Intelligence Center</span>
+            <span aria-hidden="true">→</span>
+          </Link>
           <MarketCommandGrid market={market} zevaryq={zevaryq} />
         </section>
 
