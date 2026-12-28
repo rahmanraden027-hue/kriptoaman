@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spherePoint,curvePoint,paintObservatory} from '../public/crypto-command/particle-observatory.js';
+const gradient={addColorStop(){}};
+const ctx=new Proxy({createRadialGradient:()=>gradient},{get:(obj,key)=>key in obj?obj[key]:()=>{},set:(obj,key,value)=>(obj[key]=value,true)});
+const networks={BTC:{color:'#f2bd68',unit:'Blok'},SOL:{color:'#48e0c1',unit:'Slot finalized'}};
+const origins={BTC:{x:-.5,y:.3,z:0},SOL:{x:.5,y:-.3,z:0}};
+const base={ctx,width:600,height:430,zoom:1,project:p=>({x:300+p.x*120,y:215-p.y*120,z:p.z}),time:2000,networks,origins,samplePosition:()=>({x:.2,y:.2,z:.3}),selected:'BTC',selectedTx:null};
+test('decorative particle field creates no selectable transactions without source observations',()=>{const hits=paintObservatory({...base,observations:{BTC:null,SOL:null}});assert.equal(hits.length,2);assert.ok(hits.every(h=>h.id===null));});
+test('rendered targets preserve source IDs exactly; partial slot creates no invented transactions',()=>{const hits=paintObservatory({...base,observations:{BTC:{height:100,ids:['actual-id-1','actual-id-2']},SOL:{height:200,ids:[],txCount:null,status:'PARTIAL'}}});assert.deepEqual(hits.filter(h=>h.id).map(h=>h.id),['actual-id-1','actual-id-2']);assert.equal(hits.filter(h=>h.network==='SOL'&&h.id).length,0);});
+test('sphere stays finite and curves retain exact observed endpoints',()=>{for(let i=0;i<1800;i++){const p=spherePoint(i,1800);assert.ok(Math.abs(p.x*p.x+p.y*p.y+p.z*p.z-1)<1e-10);}const a=origins.BTC,b=origins.SOL;assert.deepEqual(curvePoint(a,b,0),a);const end=curvePoint(a,b,1);for(const k of ['x','y','z'])assert.ok(Math.abs(end[k]-b[k])<1e-10);});
