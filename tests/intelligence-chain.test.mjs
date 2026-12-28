@@ -13,7 +13,7 @@ test('BTC uses fixed GET endpoints and verifies matching tx count',async()=>{
  const urls=[];const data=await readObservation('BTC',async(url,options)=>{urls.push(url);assert.equal(options.method,undefined);return urls.length===1?response([{height:42,id:tx,tx_count:2}]):response([tx,tx2]);});assert.equal(data.height,42);assert.deepEqual(urls,['https://mempool.space/api/blocks','https://mempool.space/api/block/'+tx+'/txids']);
 });
 test('SOL requests finalized slot and signatures without transaction details',async()=>{
- const calls=[];const data=await readObservation('SOL',async(url,options)=>{assert.equal(url,'https://api.mainnet-beta.solana.com');let q=JSON.parse(options.body);calls.push(q);return response({result:q.method==='getSlot'?100:{blockhash:tx,signatures:[tx2]}});});assert.equal(data.height,100);assert.equal(data.txCount,1);assert.equal(calls[1].params[1].transactionDetails,'signatures');assert.equal(calls[1].params[1].commitment,'finalized');
+ const calls=[];const data=await readObservation('SOL',async(url,options)=>{assert.equal(url,'https://solana-rpc.publicnode.com');let q=JSON.parse(options.body);calls.push(q);return response({result:q.method==='getSlot'?100:{blockhash:tx,signatures:[tx2]}});});assert.equal(data.height,100);assert.equal(data.txCount,1);assert.equal(calls[1].params[1].transactionDetails,'signatures');assert.equal(calls[1].params[1].commitment,'finalized');
 });
 test('read-only fail closed: unsupported network, malformed data, missing IDs, no write method',async()=>{
  let called=0;await assert.rejects(readObservation('__proto__',async()=>{called++}));assert.equal(called,0);

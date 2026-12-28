@@ -1,10 +1,10 @@
 // Read-only, fixed-provider observation API. Never accepts arbitrary RPC methods, URLs or wallet addresses.
 const RPC = Object.freeze({
   ETH: 'https://ethereum-rpc.publicnode.com',
-  SOL: 'https://api.mainnet-beta.solana.com',
+  SOL: 'https://solana-rpc.publicnode.com',
 });
 const BTC = 'https://mempool.space/api';
-const SOURCE = Object.freeze({ ETH: 'PublicNode Ethereum', BTC: 'Mempool.space Bitcoin', SOL: 'Solana mainnet RPC' });
+const SOURCE = Object.freeze({ ETH: 'PublicNode Ethereum', BTC: 'Mempool.space Bitcoin', SOL: 'PublicNode Solana' });
 const ID_PATTERN = /^[a-zA-Z0-9]{20,100}$/;
 const validInt = value => Number.isSafeInteger(value) && value >= 0;
 const hexInt = value => typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value) ? Number.parseInt(value,16) : null;

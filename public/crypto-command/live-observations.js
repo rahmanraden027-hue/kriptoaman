@@ -2,7 +2,7 @@
 export const NETWORKS=Object.freeze({
  BTC:{name:'Bitcoin',source:'Mempool.space Bitcoin',url:'https://mempool.space',color:'#f2bd68',unit:'Blok',hash:/^[a-f0-9]{64}$/i,tx:/^[a-f0-9]{64}$/i},
  ETH:{name:'Ethereum',source:'PublicNode Ethereum',url:'https://ethereum-rpc.publicnode.com',color:'#91b3ff',unit:'Blok',hash:/^0x[a-f0-9]{64}$/i,tx:/^0x[a-f0-9]{64}$/i},
- SOL:{name:'Solana',source:'Solana mainnet RPC',url:'https://api.mainnet-beta.solana.com',color:'#48e0c1',unit:'Slot finalized',hash:/^[1-9A-HJ-NP-Za-km-z]{32,44}$/,tx:/^[1-9A-HJ-NP-Za-km-z]{64,88}$/}
+ SOL:{name:'Solana',source:'PublicNode Solana',url:'https://solana-rpc.publicnode.com',color:'#48e0c1',unit:'Slot finalized',hash:/^[1-9A-HJ-NP-Za-km-z]{32,44}$/,tx:/^[1-9A-HJ-NP-Za-km-z]{64,88}$/}
 });
 export function normalizeObservation(raw,network,now=Date.now()){
  const config=Object.hasOwn(NETWORKS,network)?NETWORKS[network]:null;
