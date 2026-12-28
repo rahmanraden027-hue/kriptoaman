@@ -9,7 +9,7 @@ const ID_PATTERN = /^[a-zA-Z0-9]{20,100}$/;
 const validInt = value => Number.isSafeInteger(value) && value >= 0;
 const hexInt = value => typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value) ? Number.parseInt(value,16) : null;
 async function readJson(fetcher, url, options, signal) {
-  const response = await fetcher(url,{...options,redirect:'error',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
+  const response = await fetcher(url,{...options,redirect:'manual',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
   if(!response.ok){const error=new Error('Provider request unsuccessful');error.observationCode='PROVIDER_HTTP_'+response.status;throw error;}
   try{return await response.json();}catch{const error=new Error('Invalid provider JSON');error.observationCode='PROVIDER_BAD_JSON';throw error;}
 }

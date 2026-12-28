@@ -25,3 +25,8 @@ test('read-only fail closed: unsupported network, malformed data, missing IDs, n
 test('upstream rate limiting is classified without returning provider payloads',async()=>{
  await assert.rejects(readObservation('ETH',async()=>new Response('private upstream detail',{status:429})),error=>error.observationCode==='PROVIDER_HTTP_429'&&error.observationStage==='ETH_BLOCK'&&!error.message.includes('private'));
 });
+test('compatible manual redirect handling rejects redirect responses without following destinations',async()=>{
+ let calls=0;
+ await assert.rejects(readObservation('BTC',async(url,options)=>{calls++;assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://untrusted.invalid'}});}),error=>error.observationCode==='PROVIDER_HTTP_302');
+ assert.equal(calls,1);
+});
