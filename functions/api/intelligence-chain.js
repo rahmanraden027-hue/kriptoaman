@@ -6,7 +6,7 @@ const hexInt=value=>typeof value==='string'&&/^0x[0-9a-f]+$/i.test(value)?Number
 const failure=(code,stage)=>Object.assign(new Error('Provider observation unavailable'),{observationCode:code,observationStage:stage});
 async function readJson(fetcher,url,options,signal){
  const r=await fetcher(url,{...options,redirect:'manual',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
- if(!r.ok)throw failure('PROVIDER_HTTP_'+r.status,'FETCH');
+ if(!r.ok){const e=failure('PROVIDER_HTTP_'+r.status,'FETCH');if(r.status===429){const retry=Number(r.headers.get('Retry-After'));e.retryAfterSeconds=Number.isFinite(retry)&&retry>0?Math.max(60,Math.min(3600,Math.ceil(retry))):300;}throw e;}
  try{return await r.json()}catch{throw failure('PROVIDER_BAD_JSON','JSON')}
 }
 async function rpc(fetcher,url,method,params,signal){
@@ -42,14 +42,17 @@ export async function readObservation(network,fetcher=(url,options)=>globalThis.
  }
  throw lastError;
 }
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=10, s-maxage=30':'no-store','X-Content-Type-Options':'nosniff'}});
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=10, s-maxage=30':'no-store','X-Content-Type-Options':'nosniff',...(status!==200&&data.retryAfterSeconds?{'Retry-After':String(data.retryAfterSeconds)}:{})}});
 export async function onRequestGet({request}){
  const network=new URL(request.url).searchParams.get('network');if(!Object.hasOwn(CHAIN_SOURCES,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
  try{
-  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-v3',request.url),{method:'GET'});
-  if(cache){try{const hit=await cache.match(key);if(hit){const d=await hit.json(),age=Date.now()-Date.parse(d.observedAt);if(age>=0&&age<(CHAIN_SOURCES[network].cacheMs||45000))return json(d)}}catch{/* Cache failures do not replace fresh reads. */}}
+  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-backoff-v4',request.url),{method:'GET'});
+  if(cache){try{const hit=await cache.match(key);if(hit){const d=await hit.json();if(d.status==='UNAVAILABLE'&&Number.isFinite(d.cooldownUntil)&&d.cooldownUntil>Date.now())return json({...d,retryAfterSeconds:Math.ceil((d.cooldownUntil-Date.now())/1000)},503);const age=Date.now()-Date.parse(d.observedAt);if(age>=0&&age<(CHAIN_SOURCES[network].cacheMs||45000))return json(d)}}catch{/* Cache failures do not replace fresh reads. */}}
   const d=await readObservation(network);if(cache){try{await cache.put(key,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+Math.ceil((CHAIN_SOURCES[network].cacheMs||45000)/1000)}}))}catch{}}
   return json(d);
- }catch(e){return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code:/^PROVIDER_[A-Z_0-9]+$/.test(e.observationCode||'')?e.observationCode:'PROVIDER_READ_FAILED',stage:e.observationStage||'NORMALIZE'},503)}
+ }catch(e){const code=/^PROVIDER_[A-Z_0-9]+$/.test(e.observationCode||'')?e.observationCode:'PROVIDER_READ_FAILED';const limited=['PROVIDER_HTTP_429','PROVIDER_RATE_LIMIT'].includes(code),retryAfterSeconds=limited?(e.retryAfterSeconds||300):null;const data={network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:e.observationStage||'NORMALIZE',...(limited?{retryAfterSeconds,cooldownUntil:Date.now()+retryAfterSeconds*1000}:{})};
+  if(limited){try{const key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-backoff-v4',request.url),{method:'GET'});await globalThis.caches?.default?.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+retryAfterSeconds}}))}catch{}}
+  return json(data,503);
+ }
 }
 export function onRequest({request}){return request.method==='GET'?onRequestGet({request}):json({status:'UNAVAILABLE',error:'GET only'},405)}
