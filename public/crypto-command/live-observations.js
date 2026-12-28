@@ -1,3 +1,4 @@
+import {createBlockchainTerminal} from './blockchain-terminal.js';
 import {renderNetworkActivity} from './network-activity.js';
 import {paintObservatory} from './particle-observatory.js';
 // Source-backed read-only observations. The spatial layout is illustrative, never geography or value flow.
@@ -27,6 +28,7 @@ export function explorerUrl(network,kind,id){
 }
 function mount(){
 const $=s=>document.querySelector(s),canvas=$('#live-globe'),ctx=canvas.getContext('2d');
+const updateTerminal=createBlockchainTerminal();
 const codes=Object.keys(NETWORKS),states=Object.fromEntries(codes.map(n=>[n,{snapshot:null,state:'WAITING',lastSuccess:null}]));
 let mode=false,selected='BTC',selectedTx=null,inFlight=false,lastStart=0,width=0,height=0,angle=.15,tilt=-.16,zoom=1,drag=false,dragged=false,pointer=null,hitTargets=[],raf=0,lastFrame=0,visualTime=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),quality=matchMedia('(max-width: 600px)').matches?'balanced':'dense';
@@ -36,6 +38,7 @@ const label={PARTIAL:'Slot teramati · terbatas',WAITING:'Belum diperiksa',CHECK
 function current(network){const s=states[network];if(!s.snapshot||!['OBSERVED','PARTIAL'].includes(s.state))return null;try{return normalizeObservation(s.snapshot,network)}catch{s.state='STALE';return null}}
 function statusClass(network){const d=current(network);return d?(d.status==='PARTIAL'?'limited':'observed'):states[network].state==='CHECKING'?'checking':'unavailable'}
 function render(){
+ updateTerminal({networks:NETWORKS,observations:Object.fromEntries(codes.map(n=>[n,current(n)])),selected,onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
  renderNetworkActivity({networks:NETWORKS,observations:Object.fromEntries(codes.map(n=>[n,current(n)])),selected,onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
  const successes=codes.filter(n=>current(n)).length;const complete=codes.filter(n=>current(n)?.status==='OBSERVED').length;$('#live-summary').textContent=successes+' / 3 jaringan teramati · '+complete+' lengkap';$('#live-panel-summary').textContent='Observasi sumber: '+successes+' dari 3 jaringan; '+complete+' dengan detail blok dan transaksi. Pembaruan setiap 60 detik saat mode live aktif.';
  for(const n of codes){const c=NETWORKS[n],d=current(n),card=$('#live-card-'+n);card.className='live-chain-card '+statusClass(n)+(n===selected?' selected':'');card.setAttribute('aria-pressed',String(n===selected));card.querySelector('.live-card-state').textContent=label[states[n].state];card.querySelector('.live-card-height').textContent=d?fmt(d.height):'—';card.querySelector('.live-card-time').textContent=d?'Observasi '+time(d.observedAt):states[n].lastSuccess?'Terakhir berhasil '+time(states[n].lastSuccess):'Menunggu respons sumber';}

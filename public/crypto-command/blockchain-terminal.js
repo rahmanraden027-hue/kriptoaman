@@ -1,0 +1,63 @@
+// Session observations only. No synthetic block history, health percentages or throughput.
+const NS='http://www.w3.org/2000/svg';
+export function rememberBlocks(history,observations){
+ const next=Object.fromEntries(Object.entries(history).map(([n,rows])=>[n,[...rows]]));
+ for(const [n,d] of Object.entries(observations)){
+  if(!d||!['OBSERVED','PARTIAL'].includes(d.status))continue;
+  const rows=next[n]??=[];const found=rows.findIndex(x=>x.height===d.height&&x.blockHash===d.blockHash);
+  if(found<0)rows.push({...d,ids:[...d.ids]});else if(rows[found].status==='PARTIAL'&&d.status==='OBSERVED')rows[found]={...d,ids:[...d.ids]};
+  next[n]=rows.slice(-12);
+ }
+ return next;
+}
+const compact=id=>id.slice(0,9)+'…'+id.slice(-6);
+const clock=iso=>new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false});
+const svg=(tag,attrs={},text)=>{const el=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))el.setAttribute(k,String(v));if(text!==undefined)el.textContent=text;return el};
+export function createBlockchainTerminal(){
+ let history={BTC:[],ETH:[],SOL:[]},filter='ALL',last=null;
+ const root=document.querySelector('#blockchain-terminal');if(!root)return()=>{};
+ const $=s=>root.querySelector(s),format=n=>n.toLocaleString('id-ID');
+ function paintMap({networks,observations,selected,onSelect}){
+  const map=$('#chain-topology');map.replaceChildren();
+  const defs=svg('defs'),pattern=svg('pattern',{id:'chain-grid',width:48,height:32,patternUnits:'userSpaceOnUse',patternTransform:'skewX(-24)'});pattern.append(svg('path',{d:'M48 0H0V32',fill:'none',stroke:'#23718c',opacity:.23,'stroke-width':.6}));defs.append(pattern);map.append(defs,svg('rect',{x:0,y:0,width:720,height:440,fill:'url(#chain-grid)'}));
+  // Faint world silhouette is background artwork, not validator geography.
+  const land=svg('g',{fill:'#21738c',opacity:.13});for(const d of ['M65 85 100 52 175 60 200 92 175 125 135 135 120 169 90 130Z','M150 182 197 194 219 248 192 295 171 253Z','M294 93 338 64 390 75 409 105 376 128 343 148 322 119Z','M335 164 385 152 408 201 375 260 344 222Z','M410 78 494 51 600 77 650 116 611 150 554 128 500 173 447 134Z','M563 252 614 240 654 272 611 295Z'])land.append(svg('path',{d}));map.append(land);
+  const hubs={BTC:[155,145],ETH:[555,145],SOL:[355,330]};
+  // Source-to-block-to-sample spokes stay within their own observed chain.
+  for(const n of Object.keys(networks)){
+   const d=observations[n],c=networks[n],[x,y]=hubs[n],g=svg('g',{'class':'chain-hub '+(d?'observed':'unavailable'),'style':'--node:'+c.color});
+   g.append(svg('ellipse',{cx:x,cy:y+12,rx:79,ry:26,fill:'#081f31',stroke:c.color,'stroke-width':2}),svg('ellipse',{cx:x,cy:y+12,rx:92,ry:32,fill:'none',stroke:c.color,opacity:.35}),svg('ellipse',{cx:x,cy:y+12,rx:101,ry:36,fill:'none',stroke:c.color,opacity:.15}));
+   for(let i=0;i<(d?Math.min(d.ids.length,8):0);i++){
+    const a=i*Math.PI*2/8,px=x+Math.cos(a)*105,py=y+Math.sin(a)*61-37;
+    const path='M'+x+' '+(y-5)+' Q'+((x+px)/2)+' '+(Math.min(y,py)-35)+' '+px+' '+py;
+    g.append(svg('path',{d:path,fill:'none',stroke:c.color,'stroke-width':5,opacity:.09}),svg('path',{d:path,fill:'none',stroke:c.color,'stroke-width':1.5,opacity:.7}));
+    const dot=svg('circle',{r:2,fill:c.color,'class':'chain-pulse'}),motion=svg('animateMotion',{dur:(2+i*.23)+'s',repeatCount:'indefinite',path});dot.append(motion);g.append(dot);
+    const link=svg('a',{href:last.explorerUrl(n,'tx',d.ids[i]),target:'_blank',rel:'noopener noreferrer','aria-label':n+' transaksi '+d.ids[i]});link.append(svg('title',{},d.ids[i]),svg('circle',{cx:px,cy:py,r:4,fill:c.color}));g.append(link);
+   }
+   if(d){const count=1;for(let i=0;i<count;i++){const bx=x-28+i*23,by=y-52-(i===1?18:0);cube(g,bx,by,c.color);}}
+   const action=svg('g',{role:'button',tabindex:0,'aria-label':'Pilih '+c.name,'aria-pressed':selected===n});action.append(svg('rect',{x:x-62,y:y-21,width:124,height:47,rx:9,fill:'#071a2b',stroke:c.color,'stroke-width':selected===n?2:1}),svg('text',{x,y:y-1,'text-anchor':'middle',fill:c.color,'font-size':21,'font-weight':650},n),svg('text',{x,y:y+15,'text-anchor':'middle',fill:'#a9c9dc','font-size':10},c.name));action.onclick=()=>onSelect(n);action.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(n)}};g.append(action);
+   g.append(svg('text',{x,y:y+67,'text-anchor':'middle',fill:d?c.color:'#7f9bac','font-size':11},d?c.unit+' '+format(d.height):'Menunggu sumber'));
+   map.append(g);
+  }
+  map.append(svg('text',{x:355,y:223,'text-anchor':'middle',fill:'#6eaac1','font-size':10,'letter-spacing':2},'PUBLIC CHAIN OBSERVATIONS'));
+ }
+ function cube(parent,x,y,color){parent.append(svg('path',{d:`M${x} ${y-10}l14 -7 14 7 -14 7Z`,fill:color,'fill-opacity':.6,stroke:color}),svg('path',{d:`M${x} ${y-10}l14 7v22l-14 -7Z`,fill:'#0b4258',stroke:color}),svg('path',{d:`M${x+14} ${y-3}l14 -7v22l-14 7Z`,fill:color,'fill-opacity':.22,stroke:color}));}
+ function render(input){last=input;const {networks,observations,selected,onSelect,explorerUrl}=input;history=rememberBlocks(history,observations);const codes=Object.keys(networks),available=codes.filter(n=>observations[n]);$('#chain-terminal-status').textContent=available.length+' / 3 SUMBER TERAMATI';$('#chain-clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB';
+  paintMap(input);
+  const filters=$('#chain-filters');if(!filters.children.length)for(const n of ['ALL',...codes]){const button=document.createElement('button');button.type='button';button.textContent=n==='ALL'?'Semua':n;button.dataset.chain=n;button.onclick=()=>{filter=n;render(last)};filters.append(button)}for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.chain===filter));
+  const stream=$('#chain-stream-body');stream.replaceChildren();let total=0;
+  for(const n of codes){const d=observations[n];if(!d||filter!=='ALL'&&filter!==n)continue;for(const id of d.ids.slice(0,filter==='ALL'?4:12)){
+   const row=document.createElement('tr');const tm=document.createElement('td');tm.textContent=clock(d.observedAt);const tx=document.createElement('td'),a=document.createElement('a');a.textContent=compact(id);a.title=id;a.href=explorerUrl(n,'tx',id);a.target='_blank';a.rel='noopener noreferrer';tx.append(a);const chain=document.createElement('td');chain.textContent=n;chain.style.color=networks[n].color;const state=document.createElement('td');state.textContent='Dalam blok';row.append(tm,tx,chain,state);stream.append(row);total++;
+  }}if(!total){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=4;cell.textContent='Menunggu ID transaksi dari sumber.';row.append(cell);stream.append(row)}
+  $('#chain-stream-count').textContent=total+' ID ditampilkan · waktu observasi WIB';
+  const statuses=$('#chain-statuses');statuses.replaceChildren();for(const n of codes){const d=observations[n],card=document.createElement('button');card.type='button';card.className='chain-status-card';card.style.setProperty('--node',networks[n].color);card.setAttribute('aria-pressed',String(selected===n));const head=document.createElement('b');head.textContent=n+' · '+(!d?'Belum tersedia':d.status==='PARTIAL'?'Terbatas':'Teramati');const body=document.createElement('span');body.textContent=d?networks[n].unit+' '+format(d.height):'Menunggu observasi';const detail=document.createElement('small');detail.textContent=d?'Respons '+format(d.responseMs)+' ms · '+clock(d.observedAt)+' WIB':networks[n].source;card.append(head,body,detail);card.onclick=()=>onSelect(n);statuses.append(card)}
+  $('#chain-total-ids').textContent=codes.reduce((sum,n)=>sum+(observations[n]?.ids.length??0),0);$('#chain-total-ids-note').textContent='ID sampel dalam snapshot aktif';
+  const timeline=$('#chain-timeline');timeline.replaceChildren();for(const n of codes){const line=document.createElement('div');line.className='chain-timeline-lane';const name=document.createElement('b');name.textContent=n;name.style.color=networks[n].color;line.append(name);const rows=history[n];if(!rows.length){const empty=document.createElement('span');empty.textContent='Menunggu blok teramati';line.append(empty)}for(const d of rows){const a=document.createElement('a');a.className='chain-block';a.style.setProperty('--node',networks[n].color);a.textContent=format(d.height);a.title=networks[n].unit+' '+d.height+' · '+clock(d.observedAt)+' WIB';a.href=explorerUrl(n,'block',n==='SOL'?d.height:d.blockHash);a.target='_blank';a.rel='noopener noreferrer';line.append(a)}timeline.append(line)}
+  const chart=$('#chain-observation-chart');chart.replaceChildren();chart.append(svg('path',{d:'M44 12V160H560',fill:'none',stroke:'#2b4e64'}));const max=Math.max(1,...codes.flatMap(n=>history[n].filter(d=>Number.isSafeInteger(d.txCount)).map(d=>d.txCount)));
+  for(let j=0;j<=3;j++){const y=160-j*45;chart.append(svg('path',{d:`M44 ${y}H560`,stroke:'#183548','stroke-width':.6}),svg('text',{x:38,y:y+4,fill:'#83a7bf','font-size':10,'text-anchor':'end'},format(Math.round(max*j/3))))}
+  let points=0;for(const n of codes){const rows=history[n].filter(d=>Number.isSafeInteger(d.txCount));const path=rows.map((d,i)=>[60+i*44,160-d.txCount/max*135]);if(path.length>1)chart.append(svg('polyline',{points:path.map(p=>p.join(',')).join(' '),fill:'none',stroke:networks[n].color,'stroke-width':2}));for(const [i,p]of path.entries()){const dot=svg('circle',{cx:p[0],cy:p[1],r:3.5,fill:networks[n].color});dot.append(svg('title',{},n+' blok '+rows[i].height+': '+rows[i].txCount+' transaksi'));chart.append(dot);points++}}
+  chart.append(svg('text',{x:300,y:186,'text-anchor':'middle',fill:'#83a7bf','font-size':11},'Urutan blok unik teramati selama sesi · maksimal 12 / jaringan'));
+  $('#chain-chart-note').textContent=points<2?'Grafik bertambah setelah blok baru teramati. Tidak mengisi riwayat buatan.':'Jumlah transaksi per blok teramati; jarak titik menunjukkan urutan observasi, bukan interval waktu seragam.';
+ }
+ return render;
+}
