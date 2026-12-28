@@ -1,3 +1,4 @@
+import {readNative} from './native-chain-readers.js';
 // Bounded, fixed-provider reads only. Each failover re-reads the entire block from one source.
 import {CHAIN_SOURCES} from '../../public/crypto-command/chain-sources.js';
 const validInt=value=>Number.isSafeInteger(value)&&value>=0;
@@ -17,10 +18,14 @@ export async function readObservation(network,fetcher=(url,options)=>globalThis.
  const config=Object.hasOwn(CHAIN_SOURCES,network)?CHAIN_SOURCES[network]:null;if(!config)throw new Error('Unsupported network');
  let lastError;
  for(const [rank,provider]of config.providers.entries()){
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4500),started=Date.now();let stage='NORMALIZE';
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),config.native?8000:4500),started=Date.now();let stage='NORMALIZE';
   try{
-   let height,blockHash,ids,txCount;
-   if(config.evm){
+   let height,blockHash,ids,txCount,sampled=false,chainIdentity;
+   if(config.native){
+    stage=network+'_NATIVE';const d=await readNative(network,config,provider.url,{json:(url,options,signal)=>readJson(fetcher,url,options,signal),rpc:(url,method,params,signal)=>rpc(fetcher,url,method,params,signal),signal:ctl.signal,fail:failure});
+    ({height,blockHash,ids,txCount,sampled=false,identity:chainIdentity}=d);if(chainIdentity!==config.identity)throw failure('PROVIDER_CHAIN_MISMATCH',stage);
+    if(d.status==='PARTIAL'){if(config.partialCoverage!=='header-only'||d.coverage!=='header-only'||!validInt(height)||typeof blockHash!=='string'||!config.hash.test(blockHash)||txCount!==null||!Array.isArray(ids)||ids.length)throw failure('PROVIDER_BAD_PAYLOAD',stage);return {network,height,blockHash,txCount:null,ids:[],chainIdentity,status:'PARTIAL',coverage:'header-only',observedAt:new Date().toISOString(),responseMs:Date.now()-started,source:provider.source,sourceUrl:provider.url,fallbackUsed:rank>0};}
+   }else if(config.evm){
     stage=network+'_IDENTITY';const chainId=hexInt(await rpc(fetcher,provider.url,'eth_chainId',[],ctl.signal));if(chainId!==config.chainId)throw failure('PROVIDER_CHAIN_MISMATCH',stage);
     stage=network+'_BLOCK';const b=await rpc(fetcher,provider.url,'eth_getBlockByNumber',['latest',false],ctl.signal);height=hexInt(b?.number);blockHash=b?.hash;ids=b?.transactions;txCount=Array.isArray(ids)?ids.length:null;
    }else if(network==='BTC'){
@@ -31,8 +36,8 @@ export async function readObservation(network,fetcher=(url,options)=>globalThis.
     stage='SOL_BLOCK';let b;try{b=await rpc(fetcher,provider.url,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],ctl.signal)}catch(e){if(['PROVIDER_HTTP_429','PROVIDER_RATE_LIMIT'].includes(e.observationCode))return {network,height,blockHash:null,txCount:null,ids:[],observedAt:new Date().toISOString(),responseMs:Date.now()-started,source:provider.source,sourceUrl:provider.url,fallbackUsed:rank>0,status:'PARTIAL',coverage:'finalized-slot-only',reason:'PROVIDER_RATE_LIMIT'};throw e}
     blockHash=b?.blockhash;ids=b?.signatures;txCount=Array.isArray(ids)?ids.length:null;
    }
-   stage='NORMALIZE';if(!validInt(height)||!validInt(txCount)||typeof blockHash!=='string'||!config.hash.test(blockHash)||!Array.isArray(ids)||txCount!==ids.length||ids.some(id=>typeof id!=='string'||!config.tx.test(id))||new Set(ids).size!==ids.length)throw failure('PROVIDER_BAD_PAYLOAD',stage);
-   return {network,height,blockHash,txCount,ids:ids.slice(0,16),observedAt:new Date().toISOString(),responseMs:Date.now()-started,source:provider.source,sourceUrl:provider.url,fallbackUsed:rank>0,...(config.evm?{chainId:config.chainId}:{}),status:'OBSERVED'};
+   stage='NORMALIZE';if(!validInt(height)||!validInt(txCount)||typeof blockHash!=='string'||!config.hash.test(blockHash)||!Array.isArray(ids)||(sampled?ids.length!==Math.min(txCount,16):txCount!==ids.length)||ids.some(id=>typeof id!=='string'||!config.tx.test(id))||new Set(ids).size!==ids.length)throw failure('PROVIDER_BAD_PAYLOAD',stage);
+   return {network,height,blockHash,txCount,ids:ids.slice(0,16),observedAt:new Date().toISOString(),responseMs:Date.now()-started,source:provider.source,sourceUrl:provider.url,fallbackUsed:rank>0,...(config.evm?{chainId:config.chainId}:{}),...(config.native?{chainIdentity}:{}),status:'OBSERVED'};
   }catch(e){lastError=e;e.observationStage=stage;if(!e.observationCode)e.observationCode=e?.name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_FETCH_ERROR';}finally{clearTimeout(timer)}
  }
  throw lastError;
@@ -41,9 +46,9 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function onRequestGet({request}){
  const network=new URL(request.url).searchParams.get('network');if(!Object.hasOwn(CHAIN_SOURCES,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
  try{
-  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=mainnet-failover-v2',request.url),{method:'GET'});
-  if(cache){try{const hit=await cache.match(key);if(hit){const d=await hit.json(),age=Date.now()-Date.parse(d.observedAt);if(age>=0&&age<45000)return json(d)}}catch{/* Cache failures do not replace fresh reads. */}}
-  const d=await readObservation(network);if(cache){try{await cache.put(key,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=45'}}))}catch{}}
+  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-v3',request.url),{method:'GET'});
+  if(cache){try{const hit=await cache.match(key);if(hit){const d=await hit.json(),age=Date.now()-Date.parse(d.observedAt);if(age>=0&&age<(CHAIN_SOURCES[network].cacheMs||45000))return json(d)}}catch{/* Cache failures do not replace fresh reads. */}}
+  const d=await readObservation(network);if(cache){try{await cache.put(key,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+Math.ceil((CHAIN_SOURCES[network].cacheMs||45000)/1000)}}))}catch{}}
   return json(d);
  }catch(e){return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code:/^PROVIDER_[A-Z_0-9]+$/.test(e.observationCode||'')?e.observationCode:'PROVIDER_READ_FAILED',stage:e.observationStage||'NORMALIZE'},503)}
 }
