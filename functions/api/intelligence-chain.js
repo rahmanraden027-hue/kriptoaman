@@ -11,7 +11,7 @@ const hexInt = value => typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value
 async function readJson(fetcher, url, options, signal) {
   const response = await fetcher(url,{...options,redirect:'error',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
   if(!response.ok){const error=new Error('Provider request unsuccessful');error.observationCode='PROVIDER_HTTP_'+response.status;throw error;}
-  return await response.json();
+  try{return await response.json();}catch{const error=new Error('Invalid provider JSON');error.observationCode='PROVIDER_BAD_JSON';throw error;}
 }
 async function rpc(fetcher, network, method, params, signal) {
   const payload=await readJson(fetcher,RPC[network],{
@@ -22,7 +22,7 @@ async function rpc(fetcher, network, method, params, signal) {
   if(payload?.error||payload?.result===null||payload?.result===undefined){const error=new Error('RPC observation unavailable');error.observationCode=payload?.error?.code===429||payload?.error?.code===-32005?'PROVIDER_RATE_LIMIT':'PROVIDER_RPC_ERROR';throw error;}
   return payload.result;
 }
-export async function readObservation(network, fetcher=fetch) {
+export async function readObservation(network, fetcher=(url,options)=>globalThis.fetch(url,options)) {
   if(!Object.hasOwn(SOURCE,network))throw new Error('Unsupported network');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
   const start=Date.now();let stage='NORMALIZE';
@@ -49,14 +49,14 @@ export async function readObservation(network, fetcher=fetch) {
     const sample=ids.filter(id=>typeof id==='string'&&ID_PATTERN.test(id)).slice(0,16);
     if(txCount!==ids.length||sample.length!==Math.min(txCount,16))throw new Error('Incomplete provider response');
     return {network,height,blockHash,txCount,ids:sample,observedAt:new Date().toISOString(),responseMs:Date.now()-start,source:SOURCE[network],status:'OBSERVED'};
-  }catch(error){error.observationStage=stage;throw error;}finally{clearTimeout(timer);}
+  }catch(error){error.observationStage=stage;if(!error.observationCode&&error?.name!=='AbortError'){error.observationCode=/illegal invocation|incompatible receiver/i.test(error?.message||'')?'PROVIDER_BINDING_ERROR':'PROVIDER_FETCH_ERROR';}throw error;}finally{clearTimeout(timer);}
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=10, s-maxage=30':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function onRequestGet({request}) {
   const network=new URL(request.url).searchParams.get('network');
   if(!Object.hasOwn(SOURCE,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
   try{return json(await readObservation(network));}
-  catch(error){const code=error?.name==='AbortError'?'PROVIDER_TIMEOUT':/^PROVIDER_(HTTP_\d{3}|RATE_LIMIT|RPC_ERROR)$/.test(error?.observationCode||'')?error.observationCode:'PROVIDER_READ_FAILED';return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:error?.observationStage||'NORMALIZE'},503);}
+  catch(error){const code=error?.name==='AbortError'?'PROVIDER_TIMEOUT':/^PROVIDER_(HTTP_\d{3}|RATE_LIMIT|RPC_ERROR|BINDING_ERROR|FETCH_ERROR|BAD_JSON)$/.test(error?.observationCode||'')?error.observationCode:'PROVIDER_READ_FAILED';return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:error?.observationStage||'NORMALIZE'},503);}
 }
 export function onRequest({request}) {
   return request.method==='GET'?onRequestGet({request}):json({status:'UNAVAILABLE',error:'GET only'},405);
