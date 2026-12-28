@@ -30,3 +30,7 @@ test('compatible manual redirect handling rejects redirect responses without fol
  await assert.rejects(readObservation('BTC',async(url,options)=>{calls++;assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://untrusted.invalid'}});}),error=>error.observationCode==='PROVIDER_HTTP_302');
  assert.equal(calls,1);
 });
+test('Solana returns an actual finalized slot with unknown block details when the provider rate-limits getBlock',async()=>{
+ const data=await readObservation('SOL',async(url,options)=>{const q=JSON.parse(options.body);return q.method==='getSlot'?response({result:1234}):new Response(null,{status:429});});
+ assert.equal(data.status,'PARTIAL');assert.equal(data.height,1234);assert.equal(data.txCount,null);assert.equal(data.blockHash,null);assert.deepEqual(data.ids,[]);
+});

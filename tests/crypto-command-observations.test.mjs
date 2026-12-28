@@ -8,3 +8,9 @@ test('stale, future, mismatched-network and unexpected-source observations fail 
 test('rejects malformed or duplicate IDs and incomplete samples',()=>{for(const fields of [{blockHash:'<script>'},{ids:['javascript:alert(1)']},{txCount:2},{txCount:2,ids:['b'.repeat(64),'b'.repeat(64)]},{responseMs:-1},{ids:Array(17).fill('b'.repeat(64)),txCount:17}])assert.throws(()=>normalizeObservation({...sample(),...fields},'BTC',now));});
 test('zero transactions and bounded 16-ID sample are supported accurately',()=>{const empty=normalizeObservation({...sample(),txCount:0,ids:[]},'BTC',now);assert.equal(empty.txCount,0);const ids=Array.from({length:16},(_,i)=>i.toString(16).padStart(64,'0'));const bounded=normalizeObservation({...sample(),txCount:4000,ids},'BTC',now);assert.equal(bounded.txCount,4000);assert.equal(bounded.ids.length,16);});
 test('explorer URLs accept only valid observed IDs and fixed chain explorers',()=>{for(const n of ['BTC','ETH','SOL']){const d=sample(n);assert.ok(explorerUrl(n,'tx',d.ids[0]).startsWith('https://'));assert.ok(explorerUrl(n,'block',n==='SOL'?d.height:d.blockHash).startsWith('https://'));assert.equal(explorerUrl(n,'tx','https://attacker.example'),null);assert.equal(explorerUrl(n,'write',d.ids[0]),null);}assert.equal(explorerUrl('__proto__','tx','x'),null);assert.equal(explorerUrl('SOL','block',-1),null);});
+test('Solana finalized-slot-only observations preserve unknown counts and reject partial claims on other chains',()=>{
+ const partial={...sample('SOL'),status:'PARTIAL',coverage:'finalized-slot-only',txCount:null,blockHash:null,ids:[]};
+ const d=normalizeObservation(partial,'SOL',now);assert.equal(d.status,'PARTIAL');assert.equal(d.txCount,null);assert.deepEqual(d.ids,[]);
+ assert.throws(()=>normalizeObservation({...partial,network:'ETH',source:'PublicNode Ethereum'},'ETH',now));
+ assert.throws(()=>normalizeObservation({...partial,txCount:0},'SOL',now));
+});

@@ -42,7 +42,9 @@ export async function readObservation(network, fetcher=(url,options)=>globalThis
       // Finalized slot is not an Ethereum-style block height.
       stage='SOL_SLOT';height=await rpc(fetcher,network,'getSlot',[{commitment:'finalized'}],controller.signal);
       if(!validInt(height))throw new Error('Invalid finalized slot');
-      stage='SOL_BLOCK';const block=await rpc(fetcher,network,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],controller.signal);
+      stage='SOL_BLOCK';let block;
+      try{block=await rpc(fetcher,network,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],controller.signal);}
+      catch(error){if(error.observationCode==='PROVIDER_HTTP_429'||error.observationCode==='PROVIDER_RATE_LIMIT')return {network,height,blockHash:null,txCount:null,ids:[],observedAt:new Date().toISOString(),responseMs:Date.now()-start,source:SOURCE[network],status:'PARTIAL',coverage:'finalized-slot-only',reason:'PROVIDER_RATE_LIMIT'};throw error;}
       ids=block?.signatures;blockHash=block?.blockhash;txCount=Array.isArray(ids)?ids.length:null;
     }
     stage='NORMALIZE';if(!validInt(height)||!validInt(txCount)||!Array.isArray(ids)||typeof blockHash!=='string'||!ID_PATTERN.test(blockHash))throw new Error('Invalid provider payload');
@@ -55,7 +57,13 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function onRequestGet({request}) {
   const network=new URL(request.url).searchParams.get('network');
   if(!Object.hasOwn(SOURCE,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
-  try{return json(await readObservation(network));}
+  try{
+    const cache=globalThis.caches?.default;const key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=slot-coverage-v1',request.url),{method:'GET'});
+    if(cache){const hit=await cache.match(key);if(hit){const cached=await hit.json();const age=Date.now()-Date.parse(cached.observedAt);if(age>=0&&age<45000)return json(cached);}}
+    const observation=await readObservation(network);
+    if(cache){try{await cache.put(key,new Response(JSON.stringify(observation),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=45'}}));}catch{/* Cache availability never substitutes for an observation. */}}
+    return json(observation);
+  }
   catch(error){const code=error?.name==='AbortError'?'PROVIDER_TIMEOUT':/^PROVIDER_(HTTP_\d{3}|RATE_LIMIT|RPC_ERROR|BINDING_ERROR|FETCH_ERROR|BAD_JSON)$/.test(error?.observationCode||'')?error.observationCode:'PROVIDER_READ_FAILED';return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:error?.observationStage||'NORMALIZE'},503);}
 }
 export function onRequest({request}) {
