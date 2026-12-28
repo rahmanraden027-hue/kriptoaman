@@ -22,3 +22,6 @@ test('read-only fail closed: unsupported network, malformed data, missing IDs, n
  const invalid=await onRequest({request:new Request('https://local/api/intelligence-chain?network=unknown')});assert.equal(invalid.status,400);
  const write=await onRequest({request:new Request('https://local/api/intelligence-chain?network=ETH',{method:'POST'})});assert.equal(write.status,405);
 });
+test('upstream rate limiting is classified without returning provider payloads',async()=>{
+ await assert.rejects(readObservation('ETH',async()=>new Response('private upstream detail',{status:429})),error=>error.observationCode==='PROVIDER_HTTP_429'&&error.observationStage==='ETH_BLOCK'&&!error.message.includes('private'));
+});

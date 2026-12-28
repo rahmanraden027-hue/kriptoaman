@@ -10,7 +10,7 @@ const validInt = value => Number.isSafeInteger(value) && value >= 0;
 const hexInt = value => typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value) ? Number.parseInt(value,16) : null;
 async function readJson(fetcher, url, options, signal) {
   const response = await fetcher(url,{...options,redirect:'error',signal,headers:{Accept:'application/json',...(options?.headers||{})}});
-  if(!response.ok)throw new Error('Provider request unsuccessful');
+  if(!response.ok){const error=new Error('Provider request unsuccessful');error.observationCode='PROVIDER_HTTP_'+response.status;throw error;}
   return await response.json();
 }
 async function rpc(fetcher, network, method, params, signal) {
@@ -19,44 +19,44 @@ async function rpc(fetcher, network, method, params, signal) {
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),
   },signal);
-  if(payload?.error||payload?.result===null||payload?.result===undefined)throw new Error('RPC observation unavailable');
+  if(payload?.error||payload?.result===null||payload?.result===undefined){const error=new Error('RPC observation unavailable');error.observationCode=payload?.error?.code===429||payload?.error?.code===-32005?'PROVIDER_RATE_LIMIT':'PROVIDER_RPC_ERROR';throw error;}
   return payload.result;
 }
 export async function readObservation(network, fetcher=fetch) {
   if(!Object.hasOwn(SOURCE,network))throw new Error('Unsupported network');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-  const start=Date.now();
+  const start=Date.now();let stage='NORMALIZE';
   try {
     let height,txCount,ids,blockHash;
-    if(network==='ETH'){
+    if(network==='ETH'){stage='ETH_BLOCK';
       const block=await rpc(fetcher,network,'eth_getBlockByNumber',['latest',false],controller.signal);
       height=hexInt(block?.number);blockHash=block?.hash;
       if(!Array.isArray(block?.transactions))throw new Error('Invalid transaction list');
       txCount=block.transactions.length;ids=block.transactions;
-    }else if(network==='BTC'){
+    }else if(network==='BTC'){stage='BTC_BLOCKS';
       const blocks=await readJson(fetcher,BTC+'/blocks',{},controller.signal);
       const block=blocks?.[0];height=block?.height;txCount=block?.tx_count;blockHash=block?.id;
       if(typeof blockHash!=='string'||!(/^[0-9a-f]{64}$/i.test(blockHash)))throw new Error('Invalid Bitcoin hash');
-      ids=await readJson(fetcher,BTC+'/block/'+blockHash+'/txids',{},controller.signal);
+      stage='BTC_TXIDS';ids=await readJson(fetcher,BTC+'/block/'+blockHash+'/txids',{},controller.signal);
     }else{
       // Finalized slot is not an Ethereum-style block height.
-      height=await rpc(fetcher,network,'getSlot',[{commitment:'finalized'}],controller.signal);
+      stage='SOL_SLOT';height=await rpc(fetcher,network,'getSlot',[{commitment:'finalized'}],controller.signal);
       if(!validInt(height))throw new Error('Invalid finalized slot');
-      const block=await rpc(fetcher,network,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],controller.signal);
+      stage='SOL_BLOCK';const block=await rpc(fetcher,network,'getBlock',[height,{commitment:'finalized',transactionDetails:'signatures',rewards:false,maxSupportedTransactionVersion:0}],controller.signal);
       ids=block?.signatures;blockHash=block?.blockhash;txCount=Array.isArray(ids)?ids.length:null;
     }
-    if(!validInt(height)||!validInt(txCount)||!Array.isArray(ids)||typeof blockHash!=='string'||!ID_PATTERN.test(blockHash))throw new Error('Invalid provider payload');
+    stage='NORMALIZE';if(!validInt(height)||!validInt(txCount)||!Array.isArray(ids)||typeof blockHash!=='string'||!ID_PATTERN.test(blockHash))throw new Error('Invalid provider payload');
     const sample=ids.filter(id=>typeof id==='string'&&ID_PATTERN.test(id)).slice(0,16);
     if(txCount!==ids.length||sample.length!==Math.min(txCount,16))throw new Error('Incomplete provider response');
     return {network,height,blockHash,txCount,ids:sample,observedAt:new Date().toISOString(),responseMs:Date.now()-start,source:SOURCE[network],status:'OBSERVED'};
-  }finally{clearTimeout(timer);}
+  }catch(error){error.observationStage=stage;throw error;}finally{clearTimeout(timer);}
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=10, s-maxage=30':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function onRequestGet({request}) {
   const network=new URL(request.url).searchParams.get('network');
   if(!Object.hasOwn(SOURCE,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
   try{return json(await readObservation(network));}
-  catch{return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable'},503);}
+  catch(error){const code=error?.name==='AbortError'?'PROVIDER_TIMEOUT':/^PROVIDER_(HTTP_\d{3}|RATE_LIMIT|RPC_ERROR)$/.test(error?.observationCode||'')?error.observationCode:'PROVIDER_READ_FAILED';return json({network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:error?.observationStage||'NORMALIZE'},503);}
 }
 export function onRequest({request}) {
   return request.method==='GET'?onRequestGet({request}):json({status:'UNAVAILABLE',error:'GET only'},405);
