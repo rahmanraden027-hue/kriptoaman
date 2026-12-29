@@ -41,7 +41,7 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
   }
   const halo=ctx.createRadialGradient(hub.x,hub.y,0,hub.x,hub.y,27);halo.addColorStop(0,color+'85');halo.addColorStop(1,color+'00');ctx.fillStyle=halo;ctx.fillRect(hub.x-27,hub.y-27,54,54);
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?7:5,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?13:10,0,TAU);ctx.stroke();
-  ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-24);ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Menunggu sumber',hub.x,hub.y+29);hits.push({network:n,id:null,x:hub.x,y:hub.y});
+  ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-24);ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Data sumber belum tersedia',hub.x,hub.y+29);hits.push({network:n,id:null,x:hub.x,y:hub.y});
  }
  ctx.textAlign='center';ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#8aaec3';ctx.fillText('PARTICLE FIELD / VISUAL LAYER',cx,Math.max(50,cy-r-19));
  return hits;
