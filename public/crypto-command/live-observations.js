@@ -2,7 +2,8 @@ import {renderNeuralAtlas} from './neural-atlas.js';
 import {CHAIN_SOURCES,CORE_CHAINS} from './chain-sources.js';
 import {createBlockchainTerminal} from './blockchain-terminal.js';
 import {renderNetworkActivity} from './network-activity.js';
-import {paintObservatory} from './particle-observatory.js';
+import {coinImage} from './coin-branding.js';
+import {paintObservatory,spherePoint} from './particle-observatory.js';
 // Source-backed read-only observations. The spatial layout is illustrative, never geography or value flow.
 export const NETWORKS=Object.freeze(Object.fromEntries(Object.entries(CHAIN_SOURCES).map(([n,c])=>[n,Object.freeze({...c,source:c.providers[0].source,url:c.providers[0].url})])));
 export function normalizeObservation(raw,network,now=Date.now()){
@@ -32,7 +33,7 @@ export function observationBlockRef(network,observation){const c=NETWORKS[networ
 function mount(){
 const $=s=>document.querySelector(s),canvas=$('#live-globe'),ctx=canvas.getContext('2d');
 const updateTerminal=createBlockchainTerminal();
-const codes=CORE_CHAINS,allCodes=Object.keys(NETWORKS),states=Object.fromEntries(allCodes.map(n=>[n,{snapshot:null,state:'WAITING',lastSuccess:null}]));
+const codes=Object.keys(NETWORKS),allCodes=codes,states=Object.fromEntries(allCodes.map(n=>[n,{snapshot:null,state:'WAITING',lastSuccess:null}]));
 let mode=false,selected='BTC',selectedTx=null,inFlight=false,lastStart=0,width=0,height=0,angle=.15,tilt=-.16,zoom=1,drag=false,dragged=false,pointer=null,hitTargets=[],raf=0,lastFrame=0,visualTime=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),quality=matchMedia('(max-width: 600px)').matches?'balanced':'dense';
 const short=id=>id.length>24?id.slice(0,12)+'…'+id.slice(-9):id;
@@ -40,20 +41,23 @@ const fmt=n=>n.toLocaleString('id-ID'),time=iso=>new Date(iso).toLocaleString('i
 const label={PARTIAL:'Header / slot teramati',RATE_LIMITED:'Pembaruan berjeda',WAITING:'Menunggu pemeriksaan',CHECKING:'Memeriksa',OBSERVED:'Teramati',UNAVAILABLE:'Data sumber belum tersedia',STALE:'Data melewati batas kesegaran'};
 function current(network){const s=states[network];if(!s.snapshot||!['OBSERVED','PARTIAL'].includes(s.state))return null;try{return normalizeObservation(s.snapshot,network)}catch{s.state='STALE';return null}}
 function statusClass(network){const d=current(network);return d?(d.status==='PARTIAL'?'limited':'observed'):states[network].state==='CHECKING'?'checking':'unavailable'}
+function chooseNetwork(n){if(!Object.hasOwn(NETWORKS,n))return;selected=n;selectedTx=null;render();draw();}
+const cardGroup=$('.live-chain-cards');
+for(const n of codes){if($('#live-card-'+n))continue;const card=document.createElement('button');card.type='button';card.id='live-card-'+n;card.className='live-chain-card';card.setAttribute('aria-pressed','false');card.innerHTML='<span class="live-chain-top"><b></b><span class="live-card-state"></span></span><span class="live-card-height">—</span><span class="live-unit"></span><span class="live-card-time"></span><span class="live-card-source"></span>';const title=card.querySelector('b');title.append(coinImage(n),document.createTextNode(NETWORKS[n].name+' · '+n));card.querySelector('.live-unit').textContent=NETWORKS[n].unit;cardGroup.append(card);}
 function render(){
- renderNeuralAtlas({statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),explorerUrl});
- updateTerminal({statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),selected,onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
- renderNetworkActivity({networks:Object.fromEntries(codes.map(n=>[n,NETWORKS[n]])),observations:Object.fromEntries(codes.map(n=>[n,current(n)])),selected:codes.includes(selected)?selected:'BTC',onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
- const successes=codes.filter(n=>current(n)).length;const complete=codes.filter(n=>current(n)?.status==='OBSERVED').length;$('#live-summary').textContent=successes+' / 3 jaringan teramati · '+complete+' lengkap';$('#live-panel-summary').textContent='Observasi sumber: '+successes+' dari 3 jaringan; '+complete+' dengan detail blok dan transaksi. Pembaruan setiap 60 detik saat mode live aktif.';
+ renderNeuralAtlas({selected,onSelect:chooseNetwork,statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),explorerUrl});
+ updateTerminal({statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),selected,onSelect:chooseNetwork,explorerUrl});
+ renderNetworkActivity({networks:NETWORKS,observations:Object.fromEntries(codes.map(n=>[n,current(n)])),selected:codes.includes(selected)?selected:'BTC',onSelect:chooseNetwork,explorerUrl});
+ const successes=codes.filter(n=>current(n)).length;const complete=codes.filter(n=>current(n)?.status==='OBSERVED').length;$('#live-summary').textContent=successes+' / '+codes.length+' jaringan teramati · '+complete+' lengkap';$('#live-panel-summary').textContent='Observasi sumber: '+successes+' dari '+codes.length+' jaringan; '+complete+' dengan detail blok dan transaksi. Pembaruan setiap 60 detik saat mode live aktif.';
  for(const n of codes){const c=NETWORKS[n],d=current(n),card=$('#live-card-'+n);card.className='live-chain-card '+statusClass(n)+(n===selected?' selected':'');card.setAttribute('aria-pressed',String(n===selected));card.querySelector('.live-card-state').textContent=label[states[n].state];card.querySelector('.live-card-height').textContent=d?fmt(d.height):'—';card.querySelector('.live-card-source').textContent=d?d.source+(d.fallbackUsed?' · cadangan':''):c.source;card.querySelector('.live-card-time').textContent=d?'Observasi '+time(d.observedAt):states[n].lastSuccess?'Terakhir berhasil '+time(states[n].lastSuccess):'Memeriksa respons provider';}
  const d=current(selected),c=NETWORKS[selected];$('#live-detail-title').textContent=c.name+' · '+c.unit;$('#live-state').textContent=label[states[selected].state];$('#live-state').className='live-state '+statusClass(selected);$('#live-height-label').textContent=c.unit;$('#live-height').textContent=d?fmt(d.height):'—';$('#live-count-label').textContent='Transaksi / '+c.unit.toLowerCase();$('#live-tx-count').textContent=d&&Number.isSafeInteger(d.txCount)?fmt(d.txCount):'—';$('#live-response').textContent=d?fmt(d.responseMs)+' ms':'—';$('#live-observed').textContent=d?time(d.observedAt):'Observasi berikutnya disiapkan';$('#live-age').textContent=d?Math.max(0,Math.floor((Date.now()-Date.parse(d.observedAt))/1000))+' detik':'—';$('#live-source').textContent=d?d.source+(d.fallbackUsed?' · cadangan':''):c.source;$('#live-source').href=d?.sourceUrl||c.url;$('#live-finality').textContent=c.finality?c.finality:selected==='SOL'?'Slot finalized dari provider':c.evm?'Blok latest menurut provider · Finalitas: latest':'Blok tip yang dilaporkan provider';
  if(selectedTx&&!d?.ids.includes(selectedTx))selectedTx=null;
  $('#live-id-label').textContent=selectedTx?'ID transaksi terpilih':'Hash blok teramati';$('#live-full-id').textContent=selectedTx||(d?.blockHash??'—');
  const link=d?explorerUrl(selected,selectedTx?'tx':'block',selectedTx||(observationBlockRef(selected,d))):null;$('#live-explorer').hidden=!link;if(link)$('#live-explorer').href=link;
- const list=$('#live-transactions');list.replaceChildren();$('#live-sample-count').textContent=d?.status==='PARTIAL'?(selected==='SOL'?'Slot finalized tersedia; detail transaksi dibatasi provider.':c.unit+' teramati · Cakupan: header saja.'):d?d.ids.length+' ID ditampilkan dari '+fmt(d.txCount)+' transaksi dalam '+c.unit.toLowerCase()+' teramati.':'ID transaksi tersedia setelah observasi sumber.';
+ const list=$('#live-transactions');list.replaceChildren();$('#live-sample-count').textContent=d?.status==='PARTIAL'?(selected==='SOL'?'Slot finalized teramati · Detail transaksi mengikuti cakupan provider.':c.unit+' teramati · Cakupan: header saja.'):d?d.ids.length+' ID ditampilkan dari '+fmt(d.txCount)+' transaksi dalam '+c.unit.toLowerCase()+' teramati.':'ID transaksi tersedia setelah observasi sumber.';
  for(const [i,id] of (d?.ids??[]).entries()){const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' · '+short(id);b.title=id;b.setAttribute('aria-pressed',String(id===selectedTx));b.onclick=()=>{selectedTx=id;render();draw()};list.append(b)}
  $('#live-refresh').disabled=inFlight||Date.now()-lastStart<30000;$('#live-refresh').textContent=inFlight?'Memeriksa sumber…':Date.now()-lastStart<30000?'Jeda pembaruan':'Perbarui observasi';
- if(mode){$('#globe-description').textContent='Observasi on-chain nyata · '+successes+'/3 jaringan teramati. Partikel dan pita cahaya merupakan efek visual.';$('#globe-help').textContent='Pilih node atau jaringan · Seret untuk memutar · Relasi blok–transaksi teramati';}
+ if(mode){$('#globe-description').textContent='Observasi on-chain nyata · '+successes+'/'+codes.length+' jaringan teramati. Partikel dan pita cahaya merupakan efek visual.';$('#globe-help').textContent='Pilih node atau jaringan · Seret untuk memutar · Relasi blok–transaksi teramati';}
 }
 async function refresh(){
  if(inFlight||Date.now()-lastStart<30000||document.hidden)return;inFlight=true;lastStart=Date.now();allCodes.forEach(n=>{states[n].state='CHECKING';states[n].snapshot=null});selectedTx=null;render();draw();
@@ -63,9 +67,9 @@ function setMode(active){mode=active;canvas.style.visibility=active?'visible':'h
 $('#live-mode').onclick=()=>setMode(true);$('#sector-mode').addEventListener('click',()=>setMode(false));$('#orbit-mode').addEventListener('click',()=>setMode(false));$('#live-activate').onclick=()=>setMode(true);$('#live-refresh').onclick=()=>void refresh();
 for(const n of codes)$('#live-card-'+n).onclick=()=>{selected=n;selectedTx=null;render();draw()};
 function project(p){const x=p.x*Math.cos(angle)+p.z*Math.sin(angle),z=-p.x*Math.sin(angle)+p.z*Math.cos(angle),y=p.y*Math.cos(tilt)-z*Math.sin(tilt),depth=p.y*Math.sin(tilt)+z*Math.cos(tilt);const r=Math.min(width*.34,height*.39)*zoom;return{x:width/2+x*r,y:height/2-y*r,z:depth}}
-const origins={BTC:{x:-.73,y:.27,z:.4},ETH:{x:.64,y:.48,z:.35},SOL:{x:.1,y:-.72,z:.5}};
+const origins=Object.fromEntries(codes.map((n,i)=>[n,spherePoint(i,codes.length)]));
 function samplePosition(network,id,index){const center=origins[network];let seed=0;for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;const a=(seed%6283)/1000,spread=.2+(index%4)*.045;return{x:center.x+Math.cos(a)*spread,y:center.y+Math.sin(a)*spread,z:center.z+Math.sin(a*1.6)*.19}}
-function draw(){if(!ctx||!mode)return;ctx.clearRect(0,0,width,height);hitTargets=paintObservatory({ctx,width,height,zoom,project,time:visualTime,networks:Object.fromEntries(codes.map(n=>[n,NETWORKS[n]])),observations:Object.fromEntries(codes.map(n=>[n,current(n)])),origins,samplePosition,selected,selectedTx,quality});}
+function draw(){if(!ctx||!mode)return;ctx.clearRect(0,0,width,height);hitTargets=paintObservatory({ctx,width,height,zoom,project,time:visualTime,networks:NETWORKS,observations:Object.fromEntries(codes.map(n=>[n,current(n)])),origins,samplePosition,selected,selectedTx,quality});}
 function resize(){const b=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);width=b.width;height=b.height;canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx?.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe(canvas);canvas.onpointerdown=e=>{drag=true;dragged=false;pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-pointer[0],dy=e.clientY-pointer[1];if(Math.abs(dx)+Math.abs(dy)>2)dragged=true;angle+=dx*.006;tilt=Math.max(-.8,Math.min(.8,tilt+dy*.004));pointer=[e.clientX,e.clientY];draw()};canvas.onpointerup=e=>{if(!dragged){const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;const target=[...hitTargets].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(target&&Math.hypot(target.x-x,target.y-y)<18){selected=target.network;selectedTx=target.id;render();draw()}}drag=false;pointer=null};canvas.onpointercancel=()=>{drag=false;pointer=null};canvas.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowLeft'?-.1:.1;draw()}};
 $('#globe-zoom-in').addEventListener('click',()=>{zoom=Math.min(1.3,zoom+.1);draw()});$('#globe-zoom-out').addEventListener('click',()=>{zoom=Math.max(.7,zoom-.1);draw()});
@@ -75,4 +79,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnima
 render();resize();setMode(true);
 }
 if(typeof document!=='undefined'&&document.querySelector('#live-observations'))mount();
+
 

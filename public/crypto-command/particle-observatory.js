@@ -1,3 +1,5 @@
+import {COIN_LOGOS} from './coin-branding.js';
+const logoImages={};if(typeof Image!=='undefined')for(const [n,url]of Object.entries(COIN_LOGOS)){const img=new Image();img.src=url;logoImages[n]=img;}
 // Decorative geometry is kept separate from source-backed block/transaction targets.
 const TAU=Math.PI*2;
 export function spherePoint(i,count){const y=1-2*(i+.5)/count,a=i*Math.PI*(3-Math.sqrt(5)),r=Math.sqrt(1-y*y);return{x:Math.cos(a)*r,y,z:Math.sin(a)*r};}
@@ -30,9 +32,9 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
  }
  ctx.restore();
  // Only these selectable paths encode actual observed relationships.
- for(const n of Object.keys(networks)){
+ for(const n of Object.keys(networks).sort((a,b)=>project(origins[a]).z-project(origins[b]).z)){
   const d=observations[n],config=networks[n],hub=project(origins[n]),color=d?config.color:'#8b9dad';
-  for(const [i,id] of (d?.ids??[]).entries()){
+  for(const [i,id] of (d?.ids??[]).slice(0,n===selected?16:2).entries()){
    const end=samplePosition(n,id,i),active=id===selectedTx,points=[];ctx.beginPath();
    for(let j=0;j<=24;j++){const p=project(curvePoint(origins[n],end,j/24,.16+(i%3)*.06));points.push(p);j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}
    ctx.strokeStyle=color+(active?'ee':n===selected?'83':'40');ctx.lineWidth=active?1.7:.8;ctx.stroke();
@@ -41,8 +43,11 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
   }
   const halo=ctx.createRadialGradient(hub.x,hub.y,0,hub.x,hub.y,27);halo.addColorStop(0,color+'85');halo.addColorStop(1,color+'00');ctx.fillStyle=halo;ctx.fillRect(hub.x-27,hub.y-27,54,54);
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?7:5,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?13:10,0,TAU);ctx.stroke();
-  ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-24);ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Data sumber belum tersedia',hub.x,hub.y+29);hits.push({network:n,id:null,x:hub.x,y:hub.y});
+  const logo=logoImages[n],radius=n===selected?14:10;ctx.save();ctx.beginPath();ctx.arc(hub.x,hub.y,radius,0,TAU);ctx.clip();if(logo?.complete&&logo.naturalWidth)ctx.drawImage(logo,hub.x-radius,hub.y-radius,radius*2,radius*2);ctx.restore();
+  if(n===selected||hub.z>.15){ctx.font=(n===selected?'700 12px':'600 10px')+' system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-19);}
+  if(n===selected){ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Data sumber belum tersedia',Math.max(105,Math.min(width-105,hub.x)),Math.max(40,Math.min(height-45,hub.y+29)));}hits.push({network:n,id:null,x:hub.x,y:hub.y});
  }
  ctx.textAlign='center';ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#8aaec3';ctx.fillText('PARTICLE FIELD / VISUAL LAYER',cx,Math.max(50,cy-r-19));
  return hits;
 }
+
