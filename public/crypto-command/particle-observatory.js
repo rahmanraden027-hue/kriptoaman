@@ -1,3 +1,4 @@
+import {paintNodeRadiance} from './network-radiance.js';
 import {COIN_LOGOS} from './coin-branding.js';
 const logoImages={};if(typeof Image!=='undefined')for(const [n,url]of Object.entries(COIN_LOGOS)){const img=new Image();img.src=url;logoImages[n]=img;}
 // Decorative geometry is kept separate from source-backed block/transaction targets.
@@ -40,7 +41,7 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
  const chainCodes=Object.keys(networks);ctx.save();ctx.setLineDash([2,7]);ctx.strokeStyle='#5acbdc35';ctx.lineWidth=.6;for(let i=0;i<chainCodes.length;i++){const a=project(origins[chainCodes[i]]),b=project(origins[chainCodes[(i+3)%chainCodes.length]]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(cx,cy,b.x,b.y);ctx.stroke();}ctx.restore();
  // Only these selectable paths encode actual observed relationships.
  for(const n of Object.keys(networks).sort((a,b)=>project(origins[a]).z-project(origins[b]).z)){
-  const d=observations[n],config=networks[n],hub=project(origins[n]),color=d?config.color:'#8b9dad';
+  const d=observations[n],config=networks[n],hub=project(origins[n]),color=config.color;
   for(const [i,id] of (d?.ids??[]).slice(0,n===selected?16:2).entries()){
    const end=samplePosition(n,id,i),active=id===selectedTx,points=[];ctx.beginPath();
    for(let j=0;j<=24;j++){const p=project(curvePoint(origins[n],end,j/24,.16+(i%3)*.06));points.push(p);j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}
@@ -55,6 +56,7 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
   // Expanding rings are a decorative beacon around each coin, not activity counts.
   for(let ring=0;ring<2;ring++){const progress=((time/4000+phase/TAU+ring*.5)%1+1)%1;ctx.globalAlpha=(1-progress)*(.18+pulse*.2);ctx.strokeStyle=color;ctx.lineWidth=n===selected?1.25:.8;ctx.beginPath();ctx.arc(hub.x,hub.y,15+progress*22,0,TAU);ctx.stroke();}ctx.globalAlpha=1;
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?7:5,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?13:10,0,TAU);ctx.stroke();
+  paintNodeRadiance(ctx,{x:hub.x,y:hub.y,cx,cy,color:config.color,time,index:chainCodes.indexOf(n),scale:n===selected?1.08:.82,depth:.55+(hub.z+1)*.2});
   const logo=logoImages[n],radius=n===selected?18:13;ctx.save();ctx.fillStyle="#071321";ctx.beginPath();ctx.arc(hub.x,hub.y,radius+2,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();ctx.beginPath();ctx.arc(hub.x,hub.y,radius,0,TAU);ctx.clip();if(logo?.complete&&logo.naturalWidth)ctx.drawImage(logo,hub.x-radius,hub.y-radius,radius*2,radius*2);ctx.restore();
   if(n===selected){ctx.font=(n===selected?'700 12px':'600 10px')+' system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-19);}
   if(n===selected){ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Data sumber belum tersedia',Math.max(105,Math.min(width-105,hub.x)),Math.max(40,Math.min(height-45,hub.y+29)));}hits.push({network:n,id:null,x:hub.x,y:hub.y});
@@ -62,4 +64,3 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
  ctx.textAlign='center';ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#8aaec3';ctx.fillText('PARTICLE FIELD / VISUAL LAYER',cx,Math.max(50,cy-r-19));
  return hits;
 }
-

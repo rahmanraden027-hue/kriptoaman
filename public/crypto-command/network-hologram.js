@@ -14,13 +14,13 @@ export function renderNetworkHologram(root,state){
  function line(points,color,alpha=1,lineWidth=1){ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.globalAlpha=1;}
  function ring(x,y,z,r,color,alpha){const points=[];for(let i=0;i<=48;i++){let t=i*Math.PI/24;points.push(project(x+Math.cos(t)*r,y,z+Math.sin(t)*r));}line(points,color,alpha);}
  function cube(x,y,z,size,color,alpha){const corners=[];for(let i=0;i<8;i++)corners.push(project(x+(i&1?1:-1)*size,y+(i&2?1:-1)*size,z+(i&4?1:-1)*size));for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))line([corners[i],corners[i|bit]],color,alpha,1.3);}
- function paint(){ctx.clearRect(0,0,width,height);hits=[];const {codes,valid,selected}=model.state;
+ function paint(){ctx.clearRect(0,0,width,height);hits=[];const {codes,valid,selected,networks}=model.state;
   for(let z=-220;z<=220;z+=44)line([project(-290,64,z),project(290,64,z)],'#245b76',.16);
   for(let x=-264;x<=264;x+=44)line([project(x,64,-220),project(x,64,220)],'#245b76',.16);
   for(let row=0;row<7;row++)for(let col=0;col<31;col++){let x=(col-15)*19,z=(row-3)*25+145,y=68+Math.sin(col*.32+row*.5+phase)*12,p=project(x,y,z);ctx.globalAlpha=.18+(Math.sin(col*.2+phase)+1)*.13;ctx.fillStyle=palette[row%5];ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.7,p.s*1.6),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
   ring(0,10,0,38,'#59f6df',.8);ring(0,15,0,53,'#59f6df',.32);cube(0,-9,0,16,'#8effed',.9);
   const center=project(0,-42,0);ctx.font='600 11px system-ui';ctx.fillStyle='#b8fff3';ctx.textAlign='center';ctx.fillText(selected+' · CORE',center.x,center.y);
-  codes.forEach((code,i)=>{const t=i*Math.PI*2/codes.length,r=i%2?235:175,x=Math.cos(t)*r,z=Math.sin(t)*r,y=-24-(i%3)*14,active=!!valid[code],chosen=code===selected,color=palette[i%5],alpha=active?.8:.18;
+  codes.forEach((code,i)=>{const t=i*Math.PI*2/codes.length,r=i%2?235:175,x=Math.cos(t)*r,z=Math.sin(t)*r,y=-24-(i%3)*14,active=!!valid[code],chosen=code===selected,color=networks[code]?.color||palette[i%5],alpha=active?.95:.28;
    const path=[];for(let j=0;j<=28;j++){const u=j/28;path.push(project(x*u,y*u-25*Math.sin(u*Math.PI),z*u));}line(path,color,chosen?.9:alpha,chosen?1.8:1);
    if(active){const end=valid[code].partial?.5:1,u=(phase*.12+i*.137)%end,p=project(x*u,y*u-25*Math.sin(u*Math.PI),z*u);ctx.shadowColor=color;ctx.shadowBlur=9;ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
    ring(x,y+16,z,19,color,chosen?.9:alpha);cube(x,y,z,9,color,chosen?1:active?.8:.3);const p=project(x,y-17,z);ctx.fillStyle=chosen?'#ffffff':active?color:'#718596';ctx.font=(chosen?'600 ':'')+'9px system-ui';ctx.fillText(code,p.x,p.y);hits.push({code,...project(x,y,z)});

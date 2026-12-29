@@ -1,0 +1,11 @@
+/* Deeper navy surfaces and richer visual layers; geometry and layout preserved. */
+body{background:radial-gradient(ellipse at 45% 12%,#083e5b70,transparent 52%),radial-gradient(ellipse at 95% 55%,#24205d30,transparent 52%),#020913}
+.panel{background:linear-gradient(135deg,#082239eb,#061322f5);border-color:#28516b}
+.globe-stage{background:radial-gradient(ellipse at 50% 48%,#06466260,transparent 66%),#020d18}
+body .network-flow{background:radial-gradient(ellipse at 50% 42%,#164c6570,transparent 70%),#03101f;border-color:#2b7189}
+body .neural-atlas{background:radial-gradient(ellipse at 65% 45%,#123b586e,transparent 68%),#030d1a}
+.activity-lane{background:linear-gradient(110deg,#0b2c45,#061525);border-color:#2c526d}
+.activity-detail{background:#041422;border-color:#2b5c72}
+#live-globe,#sector-globe,#globe,.neural-stage canvas,.holo-stage canvas,.flow-map svg{filter:saturate(1.42) contrast(1.08)}
+body .holo-stage{background:radial-gradient(ellipse at 50% 55%,#0b4a6580,transparent 69%)}
+body .flow-line{opacity:.36}body .observed-fiber{opacity:.92}body .flow-trail{stroke-width:2.35}

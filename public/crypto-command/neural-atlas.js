@@ -1,3 +1,4 @@
+import {paintNodeRadiance} from './network-radiance.js';
 import {COIN_LOGOS,coinImage} from './coin-branding.js';
 import {NETWORK_CATALOG} from './network-catalog.js';
 
@@ -61,6 +62,7 @@ function mount(){
    ctx.globalAlpha=1;const glow=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,active?32:21);glow.addColorStop(0,n.color+'aa');glow.addColorStop(1,n.color+'00');ctx.fillStyle=glow;ctx.fillRect(q.x-34,q.y-34,68,68);
    ctx.strokeStyle=n.color;ctx.lineWidth=active?2:1;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(4,(active?10:6)+pulse),0,Math.PI*2);ctx.stroke();ctx.fillStyle=d?n.color:'#152738';ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill();
    const show=w>650||active||i<3;if(show){const right=q.x>w/2,offset=right?20:-20,lx=q.x+offset,ly=q.y+(i%2?-20:20);ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(lx,ly);ctx.lineTo(lx+(right?12:-12),ly);ctx.stroke();ctx.globalAlpha=1;ctx.font=active?'bold 14px ui-monospace,monospace':'12px ui-monospace,monospace';ctx.textAlign=right?'left':'right';ctx.fillStyle=active?'#ffffff':n.color;ctx.fillText(n.code,lx+(right?15:-15),ly+4);}
+   paintNodeRadiance(ctx,{x:q.x,y:q.y,cx:w/2,cy:h*.43,color:n.color,time,index:i,scale:active?1:.7,depth:.6+(q.z+1)*.15});
    const logo=logoImages[n.code];if(logo?.complete&&logo.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(q.x,q.y,active?11:8,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,q.x-(active?11:8),q.y-(active?11:8),active?22:16,active?22:16);ctx.restore();}
    hits.push({code:n.code,x:q.x,y:q.y,z:q.z});
   }
