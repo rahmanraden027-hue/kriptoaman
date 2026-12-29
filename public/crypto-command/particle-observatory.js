@@ -31,6 +31,8 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
   for(let j=0;j<3;j++){const a=(time*.00016*(band%2?-1:1)+j*TAU/3+lane*.09+band)%TAU,p=project({x:Math.cos(a)*(1.04+lane*.012),y:Math.sin(a)*.3+Math.sin(a*2+band*2.1+lane*.035)*.19,z:Math.sin(a)*(1.02+lane*.012)});ctx.fillStyle=color;ctx.globalAlpha=.35+j*.2;ctx.beginPath();ctx.arc(p.x,p.y,j===2?1.7:1,0,TAU);ctx.fill();}ctx.globalAlpha=1;
  }
  ctx.restore();
+ // Dashed inter-network edges are visual atlas relationships, not transfers.
+ const chainCodes=Object.keys(networks);ctx.save();ctx.setLineDash([2,7]);ctx.strokeStyle='#5acbdc35';ctx.lineWidth=.6;for(let i=0;i<chainCodes.length;i++){const a=project(origins[chainCodes[i]]),b=project(origins[chainCodes[(i+3)%chainCodes.length]]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(cx,cy,b.x,b.y);ctx.stroke();}ctx.restore();
  // Only these selectable paths encode actual observed relationships.
  for(const n of Object.keys(networks).sort((a,b)=>project(origins[a]).z-project(origins[b]).z)){
   const d=observations[n],config=networks[n],hub=project(origins[n]),color=d?config.color:'#8b9dad';

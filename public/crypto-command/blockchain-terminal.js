@@ -25,11 +25,12 @@ export function createBlockchainTerminal(){
   const map=$('#chain-topology');map.replaceChildren();
   const defs=svg('defs'),pattern=svg('pattern',{id:'chain-grid',width:48,height:32,patternUnits:'userSpaceOnUse',patternTransform:'skewX(-24)'});pattern.append(svg('path',{d:'M48 0H0V32',fill:'none',stroke:'#23718c',opacity:.23,'stroke-width':.6}));defs.append(pattern);map.append(defs,svg('rect',{x:0,y:0,width:720,height:440,fill:'url(#chain-grid)'}));
   // Faint world silhouette is background artwork, not validator geography.
-  const land=svg('g',{fill:'#21738c',opacity:.13});for(const d of ['M65 85 100 52 175 60 200 92 175 125 135 135 120 169 90 130Z','M150 182 197 194 219 248 192 295 171 253Z','M294 93 338 64 390 75 409 105 376 128 343 148 322 119Z','M335 164 385 152 408 201 375 260 344 222Z','M410 78 494 51 600 77 650 116 611 150 554 128 500 173 447 134Z','M563 252 614 240 654 272 611 295Z'])land.append(svg('path',{d}));map.append(land);
+  const land=svg('g',{fill:'#21738c',opacity:.13});for(const d of ['M65 85 100 52 175 60 200 92 175 125 135 135 120 169 90 130Z','M150 182 197 194 219 248 192 295 171 253Z','M294 93 338 64 390 75 409 105 376 128 343 148 322 119Z','M335 164 385 152 408 201 375 260 344 222Z','M410 78 494 51 600 77 650 116 611 150 554 128 500 173 447 134Z','M563 252 614 240 654 272 611 295Z'])land.append(svg('path',{d}));map.append(land,svg('image',{href:'/brand/kriptoaman-mark-premium.webp',x:225,y:145,width:270,height:270,opacity:.1,'pointer-events':'none'}));
   map.setAttribute('viewBox',atlas?'0 0 720 600':'0 0 720 440');
   if(atlas){
    map.append(svg('ellipse',{cx:360,cy:300,rx:305,ry:252,fill:'none',stroke:'#24576b','stroke-dasharray':'2 8',opacity:.7}));
-   NETWORK_CATALOG.filter(n=>!['BTC','ETH','SOL'].includes(n.code)).forEach((c,i,list)=>{
+   const outer=NETWORK_CATALOG.filter(n=>!['BTC','ETH','SOL'].includes(n.code));for(let i=0;i<outer.length;i++){const a=atlasPosition(i,outer.length),b=atlasPosition((i+1)%outer.length,outer.length);map.append(svg('path',{d:`M${a.x} ${a.y}Q360 300 ${b.x} ${b.y}`,fill:'none',stroke:outer[i].color,opacity:.16,'stroke-width':.9,'stroke-dasharray':'3 7'}));}
+   outer.forEach((c,i,list)=>{
     const {x,y}=atlasPosition(i,list.length),active=c.code===catalogSelected,d=observations[c.code],configured=Object.hasOwn(networks,c.code),g=svg('g',{'class':'chain-atlas-node',role:'button',tabindex:0,'aria-label':'Pilih jaringan '+c.name,'aria-pressed':active});
     g.append(svg('circle',{cx:x,cy:y,r:active?22:18,fill:active?'#10354b':'#0a1a2a',stroke:active||d?c.color:'#365569','stroke-width':active?2:1}),svg('text',{x,y:y+4,'text-anchor':'middle',fill:c.color,'font-size':10,'font-weight':600},c.code),svg('text',{x,y:y+35,'text-anchor':'middle',fill:active?'#d8ecf5':'#8eaec0','font-size':10},c.name));
     g.append(svg('image',{href:COIN_LOGOS[c.code],x:x-12,y:y-12,width:24,height:24}));
@@ -57,7 +58,7 @@ export function createBlockchainTerminal(){
    g.append(svg('text',{x,y:y+67,'text-anchor':'middle',fill:d?c.color:'#7f9bac','font-size':11},d?c.unit+' '+format(d.height):'Data sumber belum tersedia'));
    map.append(g);
   }
-  map.append(svg('text',{x:355,y:atlas?305:223,'text-anchor':'middle',fill:'#6eaac1','font-size':10,'letter-spacing':2},'PUBLIC CHAIN OBSERVATIONS'));
+  map.append(svg('text',{x:355,y:atlas?305:223,'text-anchor':'middle',fill:'#6eaac1','font-size':10,'letter-spacing':2},'MULTICHAIN VISUAL ATLAS'));
  }
  function cube(parent,x,y,color){parent.append(svg('path',{d:`M${x} ${y-10}l14 -7 14 7 -14 7Z`,fill:color,'fill-opacity':.6,stroke:color}),svg('path',{d:`M${x} ${y-10}l14 7v22l-14 -7Z`,fill:'#0b4258',stroke:color}),svg('path',{d:`M${x+14} ${y-3}l14 -7v22l-14 7Z`,fill:color,'fill-opacity':.22,stroke:color}));}
  function render(input){last=input;catalogSelected=input.selected;const {networks,observations,selected,onSelect,explorerUrl,statuses={}}=input;history=rememberBlocks(history,observations);const historyText=JSON.stringify(history);if(historyStorage&&historyText!==lastHistory){historyOk=saveHistory(historyStorage,history);if(historyOk)lastHistory=historyText;}$('#chain-history-status').textContent=historyOk?'Riwayat lokal tersimpan di browser ini · hingga 12 observasi / jaringan · 30 hari':'Riwayat sesi aktif · Penyimpanan: memori sesi';const codes=Object.keys(networks),coverage=catalogCoverage(NETWORK_CATALOG,networks,observations);$('#chain-terminal-status').textContent=coverage.total+' JARINGAN · '+coverage.configured+' KONEKTOR · '+coverage.observed+' TERAMATI';$('#chain-clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB';
