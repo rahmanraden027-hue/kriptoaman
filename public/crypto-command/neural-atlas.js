@@ -44,9 +44,9 @@ function mount(){
  function select(code){selected=code;if(state.onSelect)state.onSelect(code);else renderDetails();draw();}
  function observation(code){const d=state.observations[code];return d&&Date.now()-Date.parse(d.observedAt)<(state.networks[code]?.maxAge||120000)?d:null;}
  function renderDetails(){
-  for(const b of directory.children){b.setAttribute('aria-pressed',String(b.dataset.code===selected));const d=observation(b.dataset.code);b.querySelector('small').textContent=d?(d.status==='PARTIAL'?'Terbatas':'Teramati'):'Menunggu';}
+  for(const b of directory.children){b.setAttribute('aria-pressed',String(b.dataset.code===selected));const d=observation(b.dataset.code);b.querySelector('small').textContent=d?(d.status==='PARTIAL'?'Cakupan parsial':'Teramati'):'Menunggu';}
   const n=nodes.find(n=>n.code===selected),d=observation(selected),c=state.networks[selected];detail.querySelector('b').textContent=n.name+' · '+n.family;
-  detail.querySelector('p').textContent=d?`${c.unit} ${Number(d.height).toLocaleString('id-ID')} · ${d.status==='PARTIAL'?'Header / slot':Number(d.txCount).toLocaleString('id-ID')+' transaksi'} · ${d.source} · ${new Date(d.observedAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})} WIB`:'Konektor terdaftar · Observasi berikutnya disiapkan.';
+  detail.querySelector('p').textContent=d?`${c.unit} ${Number(d.height).toLocaleString('id-ID')} · ${d.status==='PARTIAL'?'Header / slot':Number(d.txCount).toLocaleString('id-ID')+' transaksi'} · ${d.source} · ${new Date(d.observedAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})} WIB`:'Konektor terdaftar · Sinkronisasi observasi sumber.';
   const link=detail.querySelector('a');link.hidden=!d;if(d)link.href=state.explorerUrl(selected,'block',selected==='SOL'||c.blockRef==='height'?d.height:d.blockHash);else link.removeAttribute('href');
  }
  function project(p){const x=p[0]*Math.cos(angle)+p[2]*Math.sin(angle),z=-p[0]*Math.sin(angle)+p[2]*Math.cos(angle),y=p[1]*Math.cos(tilt)-z*Math.sin(tilt),depth=p[1]*Math.sin(tilt)+z*Math.cos(tilt),scale=Math.min(w*.36,h*.33)*zoom*(3.7/(3.7-depth*.3));return{x:w/2+x*scale,y:h*.43-y*scale,z:depth};}

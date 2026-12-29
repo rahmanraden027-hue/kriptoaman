@@ -34,7 +34,7 @@ function mount(){
    const normalized=validateCandles(data.candles);rows=normalized;document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:data}));
    const latest=rows.at(-1);source.textContent=data.source+' · '+data.pair+' · '+intervals[minutes]+' · Diambil '+clock(data.retrievedAt)+' WIB'+(latest?' · '+rows.length+' candle · Candle terakhir '+(latest.closed?'ditutup':'berjalan'):' · Candle belum tersedia');
    legend.querySelector('small').textContent='OHLC · '+data.quote;canvas.setAttribute('aria-label','Grafik '+data.pair+' dari Kraken Spot; interval '+intervals[minutes]);
-  }catch(e){if(id!==requestId||e.name==='AbortError')return;rows=[];source.textContent='Kraken Spot · Data belum tersedia · Akan diperiksa kembali';document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:{tickers:[],retrievedAt:Date.now(),status:'unavailable'}}));}
+  }catch(e){if(id!==requestId||e.name==='AbortError')return;rows=[];source.textContent='Kraken Spot · Observasi: menunggu sumber · Akan diperiksa kembali';document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:{tickers:[],retrievedAt:Date.now(),status:'unavailable'}}));}
   finally{if(id===requestId){busy=false;draw();}}
  }
  controls.querySelectorAll('[data-chart]').forEach(b=>b.onclick=()=>{chart=b.dataset.chart;controls.querySelectorAll('[data-chart]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
