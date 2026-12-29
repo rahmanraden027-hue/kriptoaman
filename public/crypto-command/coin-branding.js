@@ -20,6 +20,7 @@ export const COIN_LOGOS=Object.freeze({
   "OP": "https://coin-images.coingecko.com/coins/images/25244/large/Token.png?1774456081",
   "SONIC": "https://coin-images.coingecko.com/coins/images/38108/large/200x200_Sonic_Logo.png?1734679256",
   "USDC": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
-  "BASE": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628"
+  "BASE": "./base-square.svg"
 });
 export function coinImage(code){const img=document.createElement('img');img.src=COIN_LOGOS[code]||'';img.alt='Logo '+code;img.width=24;img.height=24;img.className='official-coin-logo';img.decoding='async';return img;}
+

@@ -46,6 +46,8 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
    for(let j=0;j<=24;j++){const p=project(curvePoint(origins[n],end,j/24,.16+(i%3)*.06));points.push(p);j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}
    ctx.strokeStyle=color+(active?'ee':n===selected?'83':'40');ctx.lineWidth=active?1.7:.8;ctx.stroke();
    const pulse=project(curvePoint(origins[n],end,(time*.00022+i*.117)%1,.16+(i%3)*.06));ctx.fillStyle=color;ctx.beginPath();ctx.arc(pulse.x,pulse.y,active?2.4:1.4,0,TAU);ctx.fill();
+   // Comet tails follow the same source-backed block-to-sample curve.
+   for(let trail=1;trail<=7;trail++){const t=((time*.00022+i*.117-trail*.014)%1+1)%1,p=project(curvePoint(origins[n],end,t,.16+(i%3)*.06));ctx.globalAlpha=(1-trail/8)*.65;ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,(1-trail/9)*2.2,0,TAU);ctx.fill()}ctx.globalAlpha=1;
    const p=points.at(-1);ctx.shadowColor=color;ctx.shadowBlur=active?12:3;ctx.beginPath();ctx.arc(p.x,p.y,active?4:2.4,0,TAU);ctx.fill();ctx.shadowBlur=0;hits.push({network:n,id,x:p.x,y:p.y});
   }
   const phase=chainCodes.indexOf(n)*2.399963,pulse=glowPulse(time,phase),haloRadius=25+pulse*12;
