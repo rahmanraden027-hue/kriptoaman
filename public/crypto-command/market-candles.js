@@ -11,8 +11,8 @@ function mount(){
  const root=document.querySelector('.focus-panel');if(!root)return;
  root.id='market-structure';const line=root.querySelector('.line-chart');
  const controls=document.createElement('div');controls.className='candle-controls';controls.innerHTML='<div aria-label="Jenis grafik"><button data-chart="candles" aria-pressed="true">Candle</button><button data-chart="line" aria-pressed="false">Garis</button></div><div aria-label="Rentang waktu candle"><button data-minutes="15" aria-pressed="false">15M</button><button data-minutes="60" aria-pressed="true">1H</button><button data-minutes="240" aria-pressed="false">4H</button><button data-minutes="1440" aria-pressed="false">1D</button></div>';
- const wrap=document.createElement('div');wrap.className='market-candle-wrap';wrap.innerHTML='<img class="candle-watermark" src="/brand/kriptoaman-mark-premium.webp" alt="" aria-hidden="true"><canvas id="market-candles" role="img" tabindex="0" aria-label="Candlestick model ilustratif dengan EMA 20 dan EMA 50"></canvas><div class="candle-readout" aria-live="polite"></div>';
- const legend=document.createElement('p');legend.className='candle-legend';legend.innerHTML='<span>● Naik</span><span>● Turun</span><span>● EMA 20</span><span>● EMA 50</span><small>OHLC · Model ilustratif</small>';
+ const wrap=document.createElement('div');wrap.className='market-candle-wrap';wrap.innerHTML='<img class="candle-watermark" src="/brand/kriptoaman-mark-premium.webp" alt="" aria-hidden="true"><canvas id="market-candles" role="img" tabindex="0" aria-label="Candlestick model analitik dengan EMA 20 dan EMA 50"></canvas><div class="candle-readout" aria-live="polite"></div>';
+ const legend=document.createElement('p');legend.className='candle-legend';legend.innerHTML='<span>● Naik</span><span>● Turun</span><span>● EMA 20</span><span>● EMA 50</span><small>OHLC · Model Analitik</small>';
  line.before(controls,legend,wrap);line.setAttribute('hidden','');
  const canvas=wrap.querySelector('canvas'),ctx=canvas.getContext('2d'),readout=wrap.querySelector('.candle-readout');
  let minutes=60,rows=[],current={code:'BTC',price:49653.74},hover=-1,width=0,height=0;
