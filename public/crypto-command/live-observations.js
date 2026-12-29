@@ -1,3 +1,4 @@
+import {renderNeuralAtlas} from './neural-atlas.js';
 import {CHAIN_SOURCES,CORE_CHAINS} from './chain-sources.js';
 import {createBlockchainTerminal} from './blockchain-terminal.js';
 import {renderNetworkActivity} from './network-activity.js';
@@ -40,6 +41,7 @@ const label={PARTIAL:'Teramati · terbatas',RATE_LIMITED:'Kuota sumber · jeda',
 function current(network){const s=states[network];if(!s.snapshot||!['OBSERVED','PARTIAL'].includes(s.state))return null;try{return normalizeObservation(s.snapshot,network)}catch{s.state='STALE';return null}}
 function statusClass(network){const d=current(network);return d?(d.status==='PARTIAL'?'limited':'observed'):states[network].state==='CHECKING'?'checking':'unavailable'}
 function render(){
+ renderNeuralAtlas({statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),explorerUrl});
  updateTerminal({statuses:Object.fromEntries(allCodes.map(n=>[n,states[n].state])),networks:NETWORKS,observations:Object.fromEntries(allCodes.map(n=>[n,current(n)])),selected,onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
  renderNetworkActivity({networks:Object.fromEntries(codes.map(n=>[n,NETWORKS[n]])),observations:Object.fromEntries(codes.map(n=>[n,current(n)])),selected:codes.includes(selected)?selected:'BTC',onSelect:n=>{selected=n;selectedTx=null;render();draw()},explorerUrl});
  const successes=codes.filter(n=>current(n)).length;const complete=codes.filter(n=>current(n)?.status==='OBSERVED').length;$('#live-summary').textContent=successes+' / 3 jaringan teramati · '+complete+' lengkap';$('#live-panel-summary').textContent='Observasi sumber: '+successes+' dari 3 jaringan; '+complete+' dengan detail blok dan transaksi. Pembaruan setiap 60 detik saat mode live aktif.';
