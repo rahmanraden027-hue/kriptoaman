@@ -9,3 +9,10 @@ body .neural-atlas{background:radial-gradient(ellipse at 65% 45%,#123b586e,trans
 #live-globe,#sector-globe,#globe,.neural-stage canvas,.holo-stage canvas,.flow-map svg{filter:saturate(1.42) contrast(1.08)}
 body .holo-stage{background:radial-gradient(ellipse at 50% 55%,#0b4a6580,transparent 69%)}
 body .flow-line{opacity:.36}body .observed-fiber{opacity:.92}body .flow-trail{stroke-width:2.35}
+
+/* Sparse dot mesh inspired by analytical terminals; no added data claims. */
+body #market.panel,body #intelligence.panel,body .network-flow{
+ background-image:radial-gradient(circle at 1px 1px,#5d9bd514 .65px,transparent .9px),radial-gradient(ellipse at 40% 30%,#0d334b75,transparent 68%),linear-gradient(135deg,#071d30,#040e1b);
+ background-size:7px 7px,100% 100%,100% 100%;
+}
+body .flow-coin[aria-pressed=true]{box-shadow:0 0 14px #46efda4a,inset 0 0 14px #28bbc41c}
