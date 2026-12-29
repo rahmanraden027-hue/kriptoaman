@@ -1,3 +1,4 @@
+import {renderNetworkFlow} from './network-flow.js';
 import {coinImage} from './coin-branding.js';
 // A view of the existing validated observations; no additional requests or synthetic metrics.
 export function activityMetrics(observation,now=Date.now()){
@@ -10,6 +11,7 @@ export function renderNetworkActivity({networks,observations,selected,onSelect,e
  const panel=document.querySelector('#network-activity');if(!panel)return;
  const $=s=>panel.querySelector(s),format=n=>n.toLocaleString('id-ID'),codes=Object.keys(networks),valid=Object.fromEntries(codes.map(n=>[n,activityMetrics(observations[n],now)]));
  $('#activity-coverage').textContent=codes.filter(n=>valid[n]).length+' / '+codes.length+' TERAMATI';
+ renderNetworkFlow({panel,codes,networks,observations,valid,selected,onSelect});
  const lanes=$('#activity-lanes');
  // Retain DOM focus and running CSS animations between data refreshes.
  for(const n of codes){let button=lanes.querySelector('[data-network="'+n+'"]');if(!button){button=document.createElement('button');button.type='button';button.dataset.network=n;button.innerHTML='<span class="activity-lane-top"><b></b><small></small></span><span class="activity-route"><span><i></i>Provider</span><span><i></i><em></em></span><span><i></i><em></em></span></span>';lanes.append(button)}
