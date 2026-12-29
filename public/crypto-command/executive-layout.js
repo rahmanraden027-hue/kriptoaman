@@ -20,6 +20,14 @@ function mount(){
  }
  if(!flowViews()){const observer=new MutationObserver(()=>{if(flowViews())observer.disconnect();});observer.observe(document.querySelector('#network-activity'),{childList:true,subtree:true});}
  // One compact place to read source coverage, without duplicating provider calls.
+
+ // Compact explanatory copy while keeping source and scope descriptions accessible.
+ const globe=document.querySelector('.hero-globe'),help=document.querySelector('#globe-help'),corner=globe?.querySelector('.corner-label');
+ if(globe&&(help||corner)){const info=document.createElement('details');info.className='visual-information';info.id='globe-information';const summary=document.createElement('summary');summary.textContent='Tentang visual & sumber';info.append(summary);globe.append(info);if(help)info.append(help);if(corner)info.append(corner);}
+ const footnote=document.querySelector('.live-footnote');if(footnote){const info=document.createElement('details');info.className='visual-information';const summary=document.createElement('summary');summary.textContent='Metodologi & cakupan data';footnote.before(info);info.append(summary,footnote);}
+ function compactFlowInformation(){const holo=document.querySelector('.network-hologram');const note=holo?.querySelector(':scope > p.flow-caption');if(!note||note.closest('.visual-information'))return !!note;const info=document.createElement('details');info.className='visual-information';const summary=document.createElement('summary');summary.textContent='Tentang node & jalur';note.before(info);info.append(summary,note);return true;}
+ if(!compactFlowInformation()){const observer=new MutationObserver(()=>{if(compactFlowInformation())observer.disconnect();});observer.observe(document.querySelector('#network-activity'),{childList:true,subtree:true});}
+
  const health=document.createElement('section');health.id='data-status';health.className='executive-data-status';health.setAttribute('aria-label','Status data');
  health.innerHTML='<div><span>MARKET SOURCE</span><b id="executive-market-source">Kraken Spot · Sinkronisasi</b><small id="executive-market-age">Pembaruan 60 detik</small></div><div><span>ON-CHAIN COVERAGE</span><b id="executive-chain-source"></b><small>Cakupan mengikuti respons sumber</small></div><div><span>ANALYTICS WORKSPACE</span><b>Model analitik terpisah</b><small>Portofolio · Keamanan · Spatial analytics</small></div>';
  document.querySelector('.status-strip').after(health);
