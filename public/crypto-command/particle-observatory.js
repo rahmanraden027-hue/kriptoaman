@@ -2,6 +2,8 @@ import {COIN_LOGOS} from './coin-branding.js';
 const logoImages={};if(typeof Image!=='undefined')for(const [n,url]of Object.entries(COIN_LOGOS)){const img=new Image();img.src=url;logoImages[n]=img;}
 // Decorative geometry is kept separate from source-backed block/transaction targets.
 const TAU=Math.PI*2;
+// Slow, staggered visual pulses; never a network-health or transaction-rate signal.
+export function glowPulse(time,phase=0){return .5+.5*Math.sin(time*.0018+phase);}
 export function spherePoint(i,count){const y=1-2*(i+.5)/count,a=i*Math.PI*(3-Math.sqrt(5)),r=Math.sqrt(1-y*y);return{x:Math.cos(a)*r,y,z:Math.sin(a)*r};}
 export function curvePoint(a,b,t,lift=.18){const s=1-t;return{x:s*a.x+t*b.x,y:s*a.y+t*b.y+Math.sin(t*Math.PI)*lift,z:s*a.z+t*b.z+Math.sin(t*Math.PI)*lift};}
 export function paintObservatory({ctx,width,height,zoom,project,time,networks,observations,origins,samplePosition,selected,selectedTx,quality='balanced'}){
@@ -9,8 +11,11 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
  const glow=ctx.createRadialGradient(cx,cy,r*.06,cx,cy,r*1.4);glow.addColorStop(0,'#14547345');glow.addColorStop(.62,'#05395125');glow.addColorStop(1,'#020a1200');ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
  // Fine spherical shell, depth sorted so the rear hemisphere stays subtle.
  const points=Array.from({length:count},(_,i)=>({p:project(spherePoint(i,count)),i})).sort((a,b)=>a.p.z-b.p.z);
- for(const {p,i} of points){const front=(p.z+1)/2;ctx.globalAlpha=.12+front*.55;ctx.fillStyle=i%17===0?'#eac274':i%7===0?'#8e96ec':'#53cce1';ctx.beginPath();ctx.arc(p.x,p.y,(i%17===0?1.45:.65)+front*.35,0,TAU);ctx.fill();}
+ for(const {p,i} of points){const front=(p.z+1)/2;const twinkle=glowPulse(time,i*2.399963);ctx.globalAlpha=(.14+front*.52)*(.45+twinkle*.55);ctx.fillStyle=i%17===0?'#eac274':i%7===0?'#8e96ec':'#53cce1';ctx.beginPath();ctx.arc(p.x,p.y,(i%17===0?1.45:.65)+front*.35+(i%17===0?twinkle*.65:0),0,TAU);ctx.fill();if(i%43===0&&twinkle>.72){ctx.globalAlpha=(twinkle-.72)*1.8;ctx.strokeStyle='#a8fff3';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x-3,p.y);ctx.lineTo(p.x+3,p.y);ctx.moveTo(p.x,p.y-3);ctx.lineTo(p.x,p.y+3);ctx.stroke();}}
  ctx.globalAlpha=1;
+ // Breathing natural core sits behind the existing shell, labels and coin logos.
+ const corePulse=glowPulse(time),coreRadius=r*(.22+corePulse*.035),core=ctx.createRadialGradient(cx,cy,0,cx,cy,coreRadius);
+ core.addColorStop(0,'#b8fff84d');core.addColorStop(.2,'#57ecd02b');core.addColorStop(1,'#35d9bf00');ctx.globalAlpha=.55+corePulse*.3;ctx.fillStyle=core;ctx.fillRect(cx-coreRadius,cy-coreRadius,coreRadius*2,coreRadius*2);ctx.globalAlpha=1;
  // Geographic-free meridians and parallel bands.
  for(let k=0;k<9;k++){ctx.beginPath();for(let j=0;j<=80;j++){const a=j/80*TAU,lon=k/9*Math.PI,p=project({x:Math.cos(a)*Math.cos(lon),y:Math.sin(a),z:Math.cos(a)*Math.sin(lon)});j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.strokeStyle='#40a5c01b';ctx.lineWidth=.6;ctx.stroke();}
  // Layered polar fibers wrap the sphere; these carry no blockchain semantics.
@@ -43,7 +48,10 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
    const pulse=project(curvePoint(origins[n],end,(time*.00022+i*.117)%1,.16+(i%3)*.06));ctx.fillStyle=color;ctx.beginPath();ctx.arc(pulse.x,pulse.y,active?2.4:1.4,0,TAU);ctx.fill();
    const p=points.at(-1);ctx.shadowColor=color;ctx.shadowBlur=active?12:3;ctx.beginPath();ctx.arc(p.x,p.y,active?4:2.4,0,TAU);ctx.fill();ctx.shadowBlur=0;hits.push({network:n,id,x:p.x,y:p.y});
   }
-  const halo=ctx.createRadialGradient(hub.x,hub.y,0,hub.x,hub.y,27);halo.addColorStop(0,color+'85');halo.addColorStop(1,color+'00');ctx.fillStyle=halo;ctx.fillRect(hub.x-27,hub.y-27,54,54);
+  const phase=chainCodes.indexOf(n)*2.399963,pulse=glowPulse(time,phase),haloRadius=25+pulse*12;
+  const halo=ctx.createRadialGradient(hub.x,hub.y,0,hub.x,hub.y,haloRadius);halo.addColorStop(0,color+'b0');halo.addColorStop(.32,color+'50');halo.addColorStop(1,color+'00');ctx.globalAlpha=.55+pulse*.45;ctx.fillStyle=halo;ctx.fillRect(hub.x-haloRadius,hub.y-haloRadius,haloRadius*2,haloRadius*2);ctx.globalAlpha=1;
+  // Expanding rings are a decorative beacon around each coin, not activity counts.
+  for(let ring=0;ring<2;ring++){const progress=((time/4000+phase/TAU+ring*.5)%1+1)%1;ctx.globalAlpha=(1-progress)*(.18+pulse*.2);ctx.strokeStyle=color;ctx.lineWidth=n===selected?1.25:.8;ctx.beginPath();ctx.arc(hub.x,hub.y,15+progress*22,0,TAU);ctx.stroke();}ctx.globalAlpha=1;
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?7:5,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?13:10,0,TAU);ctx.stroke();
   const logo=logoImages[n],radius=n===selected?14:10;ctx.save();ctx.beginPath();ctx.arc(hub.x,hub.y,radius,0,TAU);ctx.clip();if(logo?.complete&&logo.naturalWidth)ctx.drawImage(logo,hub.x-radius,hub.y-radius,radius*2,radius*2);ctx.restore();
   if(n===selected||hub.z>.15){ctx.font=(n===selected?'700 12px':'600 10px')+' system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-19);}
