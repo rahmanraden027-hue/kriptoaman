@@ -34,3 +34,33 @@ main{max-width:1480px;margin-inline:auto}.reference-hero{padding-block:30px 22px
 @media(max-width:390px){.globe-modes{gap:3px}.globe-modes button{font-size:10px;padding:7px}.live-chain-cards{grid-template-columns:minmax(0,1fr);max-height:250px}.live-card-height{font-size:24px}.topbar .brand small{font-size:8px}.dashboard-grid #market td{font-size:11px}.dashboard-grid .asset-button small{display:none}}
 
 #globe-information #globe-help{display:block!important;position:static!important;text-align:left;margin:8px 0;font-size:11px;line-height:1.65}
+
+/* Mobile containment: keep all visuals and data panels within their own column. */
+@media(max-width:760px){
+ .reference-hero>*,.dashboard-grid>*,.executive-model-grid>*,.live-detail-grid>*,.chain-terminal-grid>*{min-width:0}
+ .panel-title,.terminal-cell>header,.chain-map-title{flex-wrap:wrap}
+ .panel-title h2,.live-head h2,.chain-terminal-head h2{overflow-wrap:anywhere}
+ .hero-search input{max-width:100%;box-sizing:border-box}
+ .globe-chain-logos{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+ .globe-chain-logos button{min-height:40px;padding:8px}
+ .live-actions,.terminal-controls,.holo-controls{max-width:100%;flex-wrap:wrap}
+ .live-indicator{white-space:normal}
+ .live-sync,.live-provenance,.source-note,.market-source{overflow-wrap:anywhere}
+ .live-chain-top{flex-wrap:wrap;gap:6px}
+ .live-chain-top b{min-width:0;overflow-wrap:anywhere}
+ .live-card-height{font-size:clamp(20px,5.8vw,25px);font-variant-numeric:tabular-nums}
+ .live-ids,.chain-stream-scroll,.table-wrap{max-width:100%}
+ .live-details dd{min-width:0;overflow-wrap:anywhere}
+ .portfolio-split{flex-wrap:wrap;gap:14px}
+ .allocations{min-width:0}
+ .terminal-controls label{min-width:0;max-width:100%}
+ .terminal-controls select{max-width:100%;font-size:16px;min-height:44px}
+ .executive-view-tabs button,.tabs button,.candle-controls button,.live-actions button{min-height:44px}
+ .executive-disclosure>summary,.visual-information>summary{min-height:44px}
+}
+@media(max-width:390px){
+ .live-chain-cards{grid-template-columns:minmax(0,1fr)}
+ .dashboard-grid .heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-grid .filters{flex-wrap:wrap}
+ .topbar .brand{font-size:20px}
+}
