@@ -1,3 +1,4 @@
+import './blockspace-map.js';
 // Additive single-transaction workspace; existing visuals and source handlers stay intact.
 const HASH=/^[a-f0-9]{64}$/;
 const btc=n=>Number.isSafeInteger(n)?(n/1e8).toLocaleString('en-US',{minimumFractionDigits:8,maximumFractionDigits:8})+' BTC':'—';
@@ -67,6 +68,7 @@ function mount(anchor){
   try{const r=await fetch('/api/bitcoin-transaction?txid='+txid,{signal:controller.signal});const d=await r.json();if(id!==generation)return;if(!r.ok||d.status!=='available'||d.txid!==txid)throw Error(d.code||'SOURCE_UNAVAILABLE');render(d);}catch(e){if(id!==generation)return;section.dataset.state='pending';status.textContent=e.message==='TX_NOT_FOUND'?'Hash belum ditemukan pada sumber Bitcoin. Periksa hash atau gunakan sampel BTC.':'Sumber transaksi belum merespons. Gunakan Periksa transaksi untuk mencoba kembali.';}finally{clearTimeout(timer);if(id===generation)form.removeAttribute('aria-busy');}
  }
  function sample(){const card=document.querySelector('#live-card-BTC');if(card?.getAttribute('aria-pressed')!=='true')return null;const ids=[...document.querySelectorAll('#live-transactions button')].map(b=>b.title).filter(t=>HASH.test(t));return ids[1]||ids[0]||null;}
+ document.addEventListener('kriptoaman:inspect-bitcoin',async e=>{const txid=e.detail?.txid;if(typeof txid==='string'&&HASH.test(txid)){await inspect(txid);if(!results.hidden)results.scrollIntoView({behavior:'smooth',block:'start'});}});
  form.onsubmit=e=>{e.preventDefault();inspect(input.value);};q('#ti-sample').onclick=()=>{const id=sample();if(id)inspect(id);else status.textContent='Pilih Bitcoin pada Multichain Live Observatory, lalu gunakan sampel BTC.';};
  anchor.addEventListener('click',e=>{const b=e.target.closest('#live-transactions button');if(b&&HASH.test(b.title)&&document.querySelector('#live-card-BTC')?.getAttribute('aria-pressed')==='true')inspect(b.title);});
  const observer=new MutationObserver(()=>{if(!autoStarted){const id=sample();if(id){autoStarted=true;observer.disconnect();inspect(id);}}});observer.observe(anchor,{childList:true,subtree:true});const first=sample();if(first){autoStarted=true;observer.disconnect();inspect(first);}

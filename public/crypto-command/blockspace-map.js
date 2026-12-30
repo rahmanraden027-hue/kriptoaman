@@ -1,0 +1,50 @@
+// Source-backed treemap: one tile per transaction in a recent observed Bitcoin block.
+const HASH=/^[a-f0-9]{64}$/;
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+const btc=n=>(n/1e8).toLocaleString('en-US',{minimumFractionDigits:8,maximumFractionDigits:8})+' BTC';
+const fmt=n=>n.toLocaleString('id-ID');
+function mount(inspector){
+ if(document.querySelector('#bitcoin-blockspace'))return;
+ const style=el('link');style.rel='stylesheet';style.href='/crypto-command/blockspace-map.css';document.head.append(style);
+ const section=el('section',undefined,'bs-workspace');section.id='bitcoin-blockspace';section.setAttribute('aria-label','Bitcoin Blockspace Atlas');
+ section.innerHTML=`<div class="bs-heading"><div><p class="eyebrow">KRIPTOAMAN · BLOCKSPACE ATLAS</p><h3>Bitcoin Transaction Mosaic</h3><p>Setiap kotak adalah satu transaksi dari blok yang dipilih.</p></div><button type="button" id="bs-refresh">Perbarui blok</button></div><div class="bs-blocks" id="bs-blocks" role="group" aria-label="Pilih blok Bitcoin terbaru"></div><p id="bs-status" class="bs-status" role="status" aria-live="polite">Membaca blok Bitcoin terbaru…</p><div id="bs-content" hidden><div id="bs-metrics" class="bs-metrics"></div><div class="bs-layout"><div class="bs-map-panel"><div class="bs-map-head"><b id="bs-map-title">Peta transaksi</b><span>Luas = vB · Warna = sat/vB</span></div><div class="bs-canvas-stage"><canvas id="bs-map" role="img" aria-label="Treemap transaksi Bitcoin; pilih transaksi melalui peta atau daftar di bawahnya"></canvas></div><div class="bs-legend"><span><i style="background:#126d79"></i>&lt;1</span><span><i style="background:#149e88"></i>1–5</span><span><i style="background:#b69b3d"></i>5–20</span><span><i style="background:#8968d4"></i>≥20 sat/vB</span></div><label class="bs-select-label" for="bs-select">Pilih dari 40 transaksi terbesar menurut vB</label><select id="bs-select"></select></div><aside class="bs-tx-detail" aria-label="Detail transaksi pada peta"><h4>Transaksi terpilih</h4><div id="bs-detail"></div></aside></div><p id="bs-source" class="bs-source"></p><p class="bs-note">Cakupan: seluruh transaksi dalam satu blok teramati. Luas kotak mengikuti ukuran virtual, bukan nilai BTC. Warna menunjukkan biaya per vB, bukan skor risiko. Estimasi antrean dan layanan akselerasi tidak termasuk.</p></div>`;
+ inspector.querySelector('#ti-status').after(section);
+ const q=s=>section.querySelector(s),canvas=q('canvas'),ctx=canvas.getContext('2d');let state=null,selected=null,rects=[],busy=false,started=0,requestId=0,ctl=null;
+ const color=t=>t.feeRate<1?'#126d79':t.feeRate<5?'#149e88':t.feeRate<20?'#b69b3d':'#8968d4';
+ function partition(items,x,y,w,h){
+  if(items.length===1){rects.push({t:items[0],x,y,w,h});return;}
+  const total=items.reduce((s,t)=>s+t.virtualBytes,0);let acc=0,k=0;while(k<items.length-1&&acc<total/2){acc+=items[k].virtualBytes;k++;}k=Math.max(1,k);const share=acc/total;
+  if(w>=h){partition(items.slice(0,k),x,y,w*share,h);partition(items.slice(k),x+w*share,y,w*(1-share),h);}else{partition(items.slice(0,k),x,y,w,h*share);partition(items.slice(k),x,y+h*share,w,h*(1-share));}
+ }
+ function draw(){
+  if(!state||!ctx)return;const width=1000,height=780,dpr=Math.min(devicePixelRatio||1,2);canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#020d16';ctx.fillRect(0,0,width,height);rects=[];
+  partition([...state.transactions].sort((a,b)=>b.virtualBytes-a.virtualBytes),4,4,width-8,height-8);
+  for(const r of rects){ctx.fillStyle=color(r.t);ctx.fillRect(r.x+.6,r.y+.6,Math.max(.4,r.w-1.2),Math.max(.4,r.h-1.2));if(r.w>100&&r.h>48){ctx.fillStyle='#effcff';ctx.font='14px ui-monospace,monospace';ctx.fillText(r.t.feeRate.toFixed(1)+' sat/vB',r.x+7,r.y+22);}}
+  const active=rects.find(r=>r.t.txid===selected?.txid);if(active){ctx.strokeStyle='#f7dfa0';ctx.lineWidth=3;ctx.strokeRect(active.x+1.5,active.y+1.5,Math.max(1,active.w-3),Math.max(1,active.h-3));}
+ }
+ function select(t){
+  selected=t;draw();const box=q('#bs-detail');box.replaceChildren();box.append(el('span',t.coinbase?'COINBASE · DALAM BLOK':'TRANSAKSI · DALAM BLOK','bs-detail-badge'));
+  const dl=el('dl');for(const [label,value]of [['Hash',t.txid],['Nilai output',btc(t.outputSats)],['Biaya',btc(t.feeSats)],['Fee rate',t.feeRate.toFixed(2)+' sat/vB'],['Ukuran virtual',fmt(t.virtualBytes)+' vB'],['Blok',String(state.block.height)]])dl.append(el('dt',label),el('dd',value));box.append(dl);
+  const b=el('button','Buka di Transaction Inspector');b.type='button';b.onclick=()=>document.dispatchEvent(new CustomEvent('kriptoaman:inspect-bitcoin',{detail:{txid:t.txid}}));box.append(b);
+  const a=el('a','Verifikasi di explorer ↗');a.href='https://mempool.space/tx/'+t.txid;a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+  const option=[...q('#bs-select').options].find(o=>o.value===t.txid);if(option)q('#bs-select').value=t.txid;else q('#bs-select').selectedIndex=-1;
+ }
+ canvas.onclick=e=>{if(!state)return;const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width,y=(e.clientY-b.top)*780/b.height;const r=rects.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)select(r.t);};
+ function render(data){
+  state=data;section.dataset.state='available';q('#bs-content').hidden=false;q('#bs-blocks').replaceChildren();
+  for(const block of [...data.blocks].reverse()){const b=el('button',undefined,'bs-block');b.type='button';b.setAttribute('aria-pressed',String(block.hash===data.block.hash));b.append(el('span','BLOK TERAMATI'),el('strong',fmt(block.height)),el('small',fmt(block.transactionCount)+' transaksi'),el('small',(block.weight/4000000*100).toFixed(1)+'% kapasitas bobot'),el('time',new Date(block.timestamp*1000).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})+' WIB'));b.onclick=()=>load(block.hash);q('#bs-blocks').append(b);}
+  q('#bs-metrics').replaceChildren();for(const [label,value]of [['Transaksi dalam peta',fmt(data.transactions.length)],['Total biaya blok',btc(data.totalFeeSats)],['Bobot blok',fmt(data.block.weight)+' WU']]){const card=el('div');card.append(el('small',label),el('strong',value));q('#bs-metrics').append(card);}
+  q('#bs-map-title').textContent='Blok '+fmt(data.block.height)+' · '+fmt(data.transactions.length)+' transaksi';
+  const sorted=[...data.transactions].sort((a,b)=>b.virtualBytes-a.virtualBytes);q('#bs-select').replaceChildren();for(const t of sorted.slice(0,40)){const o=el('option',t.txid.slice(0,12)+'… · '+fmt(t.virtualBytes)+' vB');o.value=t.txid;q('#bs-select').append(o);}q('#bs-select').onchange=()=>{const t=data.transactions.find(t=>t.txid===q('#bs-select').value);if(t)select(t);};
+  const t=data.transactions.find(t=>t.txid===selected?.txid)||sorted.find(t=>!t.coinbase)||sorted[0];select(t);
+  q('#bs-status').textContent='Snapshot blok tersedia · Pilih kotak untuk melihat transaksi nyata.';
+  q('#bs-source').textContent=data.source+' · Diambil '+new Date(data.retrievedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB';
+ }
+ async function load(hash){
+  if(busy)return;busy=true;started=Date.now();const id=++requestId;ctl=new AbortController();const active=ctl,timer=setTimeout(()=>active.abort(),18000);q('#bs-refresh').disabled=true;q('#bs-status').textContent='Membaca blok dan ringkasan transaksi dari sumber…';
+  try{const r=await fetch('/api/bitcoin-blockspace'+(hash?'?block='+hash:''),{signal:active.signal});const d=await r.json();if(id!==requestId)return;if(!r.ok||d.status!=='available'||!HASH.test(d.block?.hash)||!Array.isArray(d.transactions)||!d.transactions.length)throw Error();render(d);}catch{if(id===requestId)q('#bs-status').textContent=state?'Pembaruan belum tersedia · Peta tetap memakai snapshot dengan waktu sumber di bawah.':'Ringkasan blok belum tersedia dari sumber. Gunakan Perbarui blok untuk mencoba kembali.';}finally{clearTimeout(timer);busy=false;q('#bs-refresh').disabled=false;}
+ }
+ q('#bs-refresh').onclick=()=>{if(Date.now()-started<15000){q('#bs-status').textContent='Pembaruan berikutnya tersedia setelah 15 detik.';return;}load();};
+ window.addEventListener('pagehide',()=>ctl?.abort(),{once:true});load();
+}
+const existing=document.querySelector('#transaction-inspector');if(existing)mount(existing);else{const observer=new MutationObserver(()=>{const n=document.querySelector('#transaction-inspector');if(n){observer.disconnect();mount(n);}});observer.observe(document.querySelector('main')||document.body,{childList:true,subtree:true});}
