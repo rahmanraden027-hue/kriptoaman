@@ -64,3 +64,37 @@ main{max-width:1480px;margin-inline:auto}.reference-hero{padding-block:30px 22px
  .dashboard-grid .filters{flex-wrap:wrap}
  .topbar .brand{font-size:20px}
 }
+
+/* Single-column reading also covers narrow tablet and wide mobile viewports. */
+@media(min-width:761px) and (max-width:1024px){
+ .dashboard-grid,.executive-model-grid{grid-template-columns:minmax(0,1fr)}
+ .dashboard-grid>#market{grid-column:auto}
+ .dashboard-grid>*,.executive-model-grid>*,.live-detail-grid>*{min-width:0}
+ .dashboard-grid>.panel{padding:20px}
+ .dashboard-grid .panel-title{flex-wrap:wrap}
+ .dashboard-grid .panel-title h2{font-size:20px}
+ .dashboard-grid .table-wrap{max-width:100%;overflow:auto}
+ .dashboard-grid .table-wrap table{min-width:0}
+ .dashboard-grid .table-wrap td{font-size:15px;padding:12px 8px}
+ .dashboard-grid .table-wrap th{font-size:12px}
+ .dashboard-grid .subtle,.market-source{font-size:14px!important;line-height:1.7;overflow-wrap:anywhere}
+ .dashboard-grid .heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .executive-data-status{grid-template-columns:minmax(0,1fr)}
+ .executive-data-status>div:last-child{grid-column:auto}
+ .executive-data-status b{font-size:16px}
+ .executive-data-status small{font-size:13px}
+ .live-detail-grid,.chain-terminal-grid{grid-template-columns:minmax(0,1fr)!important}
+ .chain-terminal-grid>.chain-box{grid-column:auto!important;grid-row:auto!important;min-width:0}
+ .live-head{align-items:flex-start;flex-direction:column}
+ .live-actions{flex-wrap:wrap;justify-content:flex-start}
+ .live-chain-top{flex-wrap:wrap;gap:6px}
+ .live-chain-card{min-width:0}
+ .live-chain-top b{font-size:16px}
+ .live-card-height{font-size:28px}
+ .live-card-time,.live-card-source{font-size:13px;overflow-wrap:anywhere}
+ .executive-disclosure>summary{min-height:48px}
+ .executive-disclosure>summary b{font-size:19px}
+ .executive-disclosure>summary span{display:block;margin:5px 0 0 18px;font-size:13px}
+ .terminal-grid{grid-template-columns:minmax(0,1fr)}
+ .terminal-cell.wide,.terminal-grid>.terminal-cell:last-child{grid-column:auto}
+}
