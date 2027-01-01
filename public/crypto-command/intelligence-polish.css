@@ -7,3 +7,5 @@
 @media(prefers-reduced-motion:reduce){.trending-intelligence *{scroll-behavior:auto;transition:none}}
 
 .trend-expand{min-height:44px;margin-top:16px;color:#a4eeed;border-color:#377d91}.trending-intelligence [hidden]{display:none!important}
+
+.dashboard-grid>#trending-intelligence{grid-column:1/-1;order:0}
