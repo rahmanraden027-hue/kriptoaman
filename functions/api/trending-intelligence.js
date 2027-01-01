@@ -1,3 +1,4 @@
+import snapshots from '../../data/trending-snapshots.js';
 const ORIGIN='https://api.geckoterminal.com/api/v2';
 const number=v=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
 export function normalizePools(raw,mode,now=Date.now()){
@@ -17,18 +18,27 @@ export function normalizePools(raw,mode,now=Date.now()){
  return {status:'available',mode,source:'GeckoTerminal',sourceUrl:ORIGIN+'/networks/'+(mode==='new'?'new_pools':'trending_pools'),retrievedAt:now,rows,scope:mode==='new'?'Pool baru menurut sumber; usia pool terpisah dari usia token.':'Urutan trending dari sumber; prioritas riset pasar.'};
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':status===200?'public, max-age=60, s-maxage=120':'no-store'}});
-export async function handleTrending(request,fetcher=globalThis.fetch){
+export async function handleTrending(request,fetcher=globalThis.fetch,seeds=snapshots){
  if(request.method!=='GET')return json({status:'unavailable',code:'READ_ONLY'},405);
  const q=new URL(request.url).searchParams,mode=q.get('mode')||'trending';
  if(!['trending','new'].includes(mode)||[...q.keys()].some(k=>k!=='mode')||q.getAll('mode').length>1)return json({status:'unavailable',code:'INVALID_QUERY'},400);
- const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+ const cache=globalThis.caches?.default,key=new Request(new URL('/api/trending-intelligence?mode='+mode,request.url));let stored=null;
+ if(cache){try{stored=await (await cache.match(key))?.json()}catch{}}
+ if(stored&&(Date.now()-stored.retrievedAt<120000&&stored.status==='available'||stored.nextRetryAt>Date.now()))return json(stored);
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);let retrySeconds=120;
  try{
   const r=await fetcher(ORIGIN+'/networks/'+(mode==='new'?'new_pools':'trending_pools')+'?include=base_token,quote_token&page=1',{signal:ctl.signal,redirect:'manual',headers:{Accept:'application/json;version=20230203'}});
-  if(!r.ok||!r.body)throw Error('PROVIDER_HTTP_'+r.status);
+  if(!r.ok||!r.body){retrySeconds=Math.max(120,Math.min(3600,Number(r.headers.get('Retry-After'))||120));throw Error('PROVIDER_HTTP_'+r.status);}
   const reader=r.body.getReader(),chunks=[];let size=0;
   while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>2097152){await reader.cancel();throw Error('RESPONSE_LIMIT')}chunks.push(value)}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
-  return json(normalizePools(JSON.parse(new TextDecoder().decode(bytes)),mode));
- }catch(error){const detail=/^PROVIDER_HTTP_\d{3}$|^(INVALID_SOURCE|NO_VALID_POOLS|RESPONSE_LIMIT)$/.test(error.message)?error.message:error.name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_CONNECTION';return json({status:'unavailable',code:'SOURCE_REFRESH_REQUIRED',detail,source:'GeckoTerminal'},503)}finally{clearTimeout(timer)}
+  const data=normalizePools(JSON.parse(new TextDecoder().decode(bytes)),mode);
+  if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});
+  return json(data);
+ }catch(error){
+  const detail=/^PROVIDER_HTTP_\d{3}$|^(INVALID_SOURCE|NO_VALID_POOLS|RESPONSE_LIMIT)$/.test(error.message)?error.message:error.name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_CONNECTION';
+  const prior=stored||seeds[mode];if(prior?.rows?.length){const data={...prior,status:'snapshot',refreshCode:detail,nextRetryAt:Date.now()+retrySeconds*1000};if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});return json(data)}
+  return json({status:'unavailable',code:'SOURCE_REFRESH_REQUIRED',detail,source:'GeckoTerminal'},503)
+ }finally{clearTimeout(timer)}
 }
 export const onRequest=({request})=>handleTrending(request);
