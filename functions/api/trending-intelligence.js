@@ -1,6 +1,7 @@
 import snapshots from '../../data/trending-snapshots.js';
 const ORIGIN='https://api.geckoterminal.com/api/v2';
 const number=v=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
+export function tokenLogo(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&['coin-images.coingecko.com','assets.coingecko.com','assets.geckoterminal.com'].includes(u.hostname)?u.href:null}catch{return null}}
 export function normalizePools(raw,mode,now=Date.now()){
  if(!Array.isArray(raw?.data))throw Error('INVALID_SOURCE');
  const included=new Map((raw.included||[]).map(t=>[t.id,t.attributes||{}])),seen=new Set(),rows=[];
@@ -11,7 +12,7 @@ export function normalizePools(raw,mode,now=Date.now()){
   const price=number(a.base_token_price_usd),liquidity=number(a.reserve_in_usd),volume=number(a.volume_usd?.h24);
   if(price===null||price<0||liquidity===null||liquidity<0||volume===null||volume<0)continue;
   seen.add(tokenId);const created=Date.parse(a.pool_created_at);
-  rows.push({rank:rows.length+1,name:String(token.name||a.name).slice(0,100),symbol:String(token.symbol||a.name.split(' / ')[0]).slice(0,24),network,address,pool:a.address,price,liquidity,volume24h:volume,marketCap: number(a.market_cap_usd),fdv:number(a.fdv_usd),change5m:number(a.price_change_percentage?.m5),change1h:number(a.price_change_percentage?.h1),change24h:number(a.price_change_percentage?.h24),buys24h:number(a.transactions?.h24?.buys),sells24h:number(a.transactions?.h24?.sells),poolCreatedAt:Number.isFinite(created)&&created<=now?created:null,url:'https://www.geckoterminal.com/'+network+'/pools/'+a.address});
+  rows.push({rank:rows.length+1,name:String(token.name||a.name).slice(0,100),symbol:String(token.symbol||a.name.split(' / ')[0]).slice(0,24),network,address,logoUrl:tokenLogo(token.image_url),pool:a.address,price,liquidity,volume24h:volume,marketCap: number(a.market_cap_usd),fdv:number(a.fdv_usd),change5m:number(a.price_change_percentage?.m5),change1h:number(a.price_change_percentage?.h1),change24h:number(a.price_change_percentage?.h24),buys24h:number(a.transactions?.h24?.buys),sells24h:number(a.transactions?.h24?.sells),poolCreatedAt:Number.isFinite(created)&&created<=now?created:null,url:'https://www.geckoterminal.com/'+network+'/pools/'+a.address});
   if(rows.length===12)break;
  }
  if(!rows.length)throw Error('NO_VALID_POOLS');
