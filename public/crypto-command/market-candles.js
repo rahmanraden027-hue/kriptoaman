@@ -32,7 +32,7 @@ function mount(){
   controller?.abort();controller=new AbortController();const id=++requestId;busy=true;lastStart=Date.now();rows=[];hover=-1;source.textContent='Memeriksa Kraken Spot · '+current.code+' · '+intervals[minutes];draw();
   try{const r=await fetch('/api/intelligence-market?asset='+encodeURIComponent(current.code)+'&interval='+intervals[minutes],{signal:controller.signal,cache:'no-store'});const data=await r.json();if(id!==requestId)return;if(!r.ok)throw Error('source');
    const normalized=validateCandles(data.candles);rows=normalized;document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:data}));
-   const latest=rows.at(-1);source.textContent=data.source+' · '+data.pair+' · '+intervals[minutes]+' · Diambil '+clock(data.retrievedAt)+' WIB'+(latest?' · '+rows.length+' candle · Candle terakhir '+(latest.closed?'ditutup':'berjalan'):' · Sinkronisasi candle');
+   const latest=rows.at(-1);source.textContent=data.source+' · '+data.pair+' · '+intervals[minutes]+' · '+clock(data.retrievedAt)+' WIB'+(latest?' · '+rows.length+' candle · '+(latest.closed?'ditutup':'berjalan'):' · Sinkronisasi');
    legend.querySelector('small').textContent='OHLC · '+data.quote;canvas.setAttribute('aria-label','Grafik '+data.pair+' dari Kraken Spot; interval '+intervals[minutes]);
   }catch(e){if(id!==requestId||e.name==='AbortError')return;rows=[];source.textContent='Kraken Spot · Sinkronisasi';document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:{tickers:[],retrievedAt:Date.now(),status:'unavailable'}}));}
   finally{if(id===requestId){busy=false;draw();}}
