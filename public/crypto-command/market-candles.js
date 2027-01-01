@@ -9,9 +9,9 @@ function mount(){
  line.before(controls,legend,wrap);line.setAttribute('hidden','');
  const canvas=wrap.querySelector('canvas'),ctx=canvas.getContext('2d'),readout=wrap.querySelector('.candle-readout');
  let minutes=60,rows=[],current={code:'BTC'},hover=-1,width=0,height=0,chart='candles',requestId=0,busy=false,lastStart=0,controller;
- const source=document.createElement('p');source.className='subtle market-source';source.setAttribute('aria-live','polite');source.textContent='Memeriksa Kraken Spot…';wrap.after(source);
+ const source=document.createElement('p');source.className='subtle market-source';source.setAttribute('aria-live','polite');source.textContent='Kraken Spot · Sinkronisasi…';wrap.after(source);
  const format=n=>n.toLocaleString('en-US',{maximumFractionDigits:n<1?6:2});
- function draw(){if(!ctx||!width)return;ctx.clearRect(0,0,width,height);if(!rows.length){readout.textContent='';ctx.fillStyle='#9fb6c9';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(busy?'Memeriksa candle sumber…':'Candle sumber belum tersedia',width/2,height/2);return;}const pad={left:8,right:64,top:22,bottom:32},cw=width-pad.left-pad.right,ch=height-pad.top-pad.bottom;
+ function draw(){if(!ctx||!width)return;ctx.clearRect(0,0,width,height);if(!rows.length){readout.textContent='';ctx.fillStyle='#9fb6c9';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(busy?'Sinkronisasi candle…':'Sinkronisasi candle',width/2,height/2);return;}const pad={left:8,right:64,top:22,bottom:32},cw=width-pad.left-pad.right,ch=height-pad.top-pad.bottom;
   const low=Math.min(...rows.map(r=>r.low)),high=Math.max(...rows.map(r=>r.high)),range=(high-low)||1,lo=low-range*.07,hi=high+range*.07;
   const y=p=>pad.top+(hi-p)/(hi-lo)*ch,x=i=>pad.left+(i+.5)/rows.length*cw,bw=Math.max(1,cw/rows.length*.65);
   ctx.font='11px ui-monospace,monospace';ctx.textAlign='left';
@@ -32,9 +32,9 @@ function mount(){
   controller?.abort();controller=new AbortController();const id=++requestId;busy=true;lastStart=Date.now();rows=[];hover=-1;source.textContent='Memeriksa Kraken Spot · '+current.code+' · '+intervals[minutes];draw();
   try{const r=await fetch('/api/intelligence-market?asset='+encodeURIComponent(current.code)+'&interval='+intervals[minutes],{signal:controller.signal,cache:'no-store'});const data=await r.json();if(id!==requestId)return;if(!r.ok)throw Error('source');
    const normalized=validateCandles(data.candles);rows=normalized;document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:data}));
-   const latest=rows.at(-1);source.textContent=data.source+' · '+data.pair+' · '+intervals[minutes]+' · Diambil '+clock(data.retrievedAt)+' WIB'+(latest?' · '+rows.length+' candle · Candle terakhir '+(latest.closed?'ditutup':'berjalan'):' · Candle belum tersedia');
+   const latest=rows.at(-1);source.textContent=data.source+' · '+data.pair+' · '+intervals[minutes]+' · Diambil '+clock(data.retrievedAt)+' WIB'+(latest?' · '+rows.length+' candle · Candle terakhir '+(latest.closed?'ditutup':'berjalan'):' · Sinkronisasi candle');
    legend.querySelector('small').textContent='OHLC · '+data.quote;canvas.setAttribute('aria-label','Grafik '+data.pair+' dari Kraken Spot; interval '+intervals[minutes]);
-  }catch(e){if(id!==requestId||e.name==='AbortError')return;rows=[];source.textContent='Kraken Spot · Observasi: menunggu sumber · Akan diperiksa kembali';document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:{tickers:[],retrievedAt:Date.now(),status:'unavailable'}}));}
+  }catch(e){if(id!==requestId||e.name==='AbortError')return;rows=[];source.textContent='Kraken Spot · Sinkronisasi';document.dispatchEvent(new CustomEvent('kriptoaman:market-data',{detail:{tickers:[],retrievedAt:Date.now(),status:'unavailable'}}));}
   finally{if(id===requestId){busy=false;draw();}}
  }
  controls.querySelectorAll('[data-chart]').forEach(b=>b.onclick=()=>{chart=b.dataset.chart;controls.querySelectorAll('[data-chart]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
@@ -45,3 +45,4 @@ function mount(){
  const timer=setInterval(()=>{if(!document.hidden)void update(current,true);},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastStart>60000)void update(current,true);});window.addEventListener('pagehide',()=>{clearInterval(timer);controller?.abort();},{once:true});
 }
 if(typeof document!=='undefined')mount();
+
