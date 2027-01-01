@@ -24,11 +24,11 @@ export async function handleTrending(request,fetcher=globalThis.fetch){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
  try{
   const r=await fetcher(ORIGIN+'/networks/'+(mode==='new'?'new_pools':'trending_pools')+'?include=base_token,quote_token&page=1',{signal:ctl.signal,redirect:'manual',headers:{Accept:'application/json;version=20230203'}});
-  if(!r.ok||!r.body)throw Error('SOURCE_RESPONSE');
+  if(!r.ok||!r.body)throw Error('PROVIDER_HTTP_'+r.status);
   const reader=r.body.getReader(),chunks=[];let size=0;
   while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>2097152){await reader.cancel();throw Error('RESPONSE_LIMIT')}chunks.push(value)}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
   return json(normalizePools(JSON.parse(new TextDecoder().decode(bytes)),mode));
- }catch{return json({status:'unavailable',code:'SOURCE_REFRESH_REQUIRED',source:'GeckoTerminal'},503)}finally{clearTimeout(timer)}
+ }catch(error){const detail=/^PROVIDER_HTTP_\d{3}$|^(INVALID_SOURCE|NO_VALID_POOLS|RESPONSE_LIMIT)$/.test(error.message)?error.message:error.name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_CONNECTION';return json({status:'unavailable',code:'SOURCE_REFRESH_REQUIRED',detail,source:'GeckoTerminal'},503)}finally{clearTimeout(timer)}
 }
 export const onRequest=({request})=>handleTrending(request);
