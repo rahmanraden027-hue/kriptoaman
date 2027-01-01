@@ -58,9 +58,9 @@ export function paintObservatory({ctx,width,height,zoom,project,time,networks,ob
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?7:5,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(hub.x,hub.y,n===selected?13:10,0,TAU);ctx.stroke();
   paintNodeRadiance(ctx,{x:hub.x,y:hub.y,cx,cy,color:config.color,time,index:chainCodes.indexOf(n),scale:n===selected?1.08:.82,depth:.55+(hub.z+1)*.2});
   const logo=logoImages[n],radius=n===selected?18:13;ctx.save();ctx.fillStyle="#071321";ctx.beginPath();ctx.arc(hub.x,hub.y,radius+2,0,TAU);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();ctx.beginPath();ctx.arc(hub.x,hub.y,radius,0,TAU);ctx.clip();if(logo?.complete&&logo.naturalWidth)ctx.drawImage(logo,hub.x-radius,hub.y-radius,radius*2,radius*2);ctx.restore();
-  if(n===selected){ctx.font=(n===selected?'700 12px':'600 10px')+' system-ui';ctx.textAlign='center';ctx.fillStyle='#e2f4ff';ctx.fillText(n,hub.x,hub.y-19);}
-  if(n===selected){ctx.font='10px ui-monospace,monospace';ctx.fillStyle=color;ctx.fillText(d?config.unit+' '+d.height.toLocaleString('id-ID'):'Data sumber belum tersedia',Math.max(105,Math.min(width-105,hub.x)),Math.max(40,Math.min(height-45,hub.y+29)));}hits.push({network:n,id:null,x:hub.x,y:hub.y});
+  // Selected network identity and block details are rendered in the adjacent HTML card.
+  hits.push({network:n,id:null,x:hub.x,y:hub.y});
  }
- ctx.textAlign='center';ctx.font='9px ui-monospace,monospace';ctx.fillStyle='#8aaec3';ctx.fillText('PARTICLE FIELD / VISUAL LAYER',cx,Math.max(50,cy-r-19));
  return hits;
 }
+
