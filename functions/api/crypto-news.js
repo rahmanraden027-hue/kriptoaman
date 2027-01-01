@@ -1,4 +1,4 @@
-export const NEWS_SOURCES=[{name:'CoinDesk',host:'www.coindesk.com',feed:'https://www.coindesk.com/arc/outboundfeeds/rss/'},{name:'Cointelegraph',host:'cointelegraph.com',feed:'https://cointelegraph.com/rss'}];
+export const NEWS_SOURCES=[{name:'CoinDesk',host:'www.coindesk.com',feed:'https://www.coindesk.com/arc/outboundfeeds/rss/'},{name:'Cointelegraph',host:'cointelegraph.com',feed:'https://cointelegraph.com/rss'},{name:'Decrypt',host:'decrypt.co',feed:'https://decrypt.co/feed'},{name:'The Block',host:'www.theblock.co',feed:'https://www.theblock.co/rss.xml'}];
 const MAX_AGE=72*3600000;
 const decode=s=>s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,'').replace(/&#(x[0-9a-f]+|\d+);/gi,(_,n)=>{const v=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return v>0&&v<=0x10ffff?String.fromCodePoint(v):''}).replace(/&(amp|lt|gt|quot|apos|nbsp);/g,(_,n)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '})[n]).replace(/\s+/g,' ').trim();
 export function parseNews(xml,source,now=Date.now()){
