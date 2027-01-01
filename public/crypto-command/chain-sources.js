@@ -1,12 +1,12 @@
 // Fixed read-only staging sources. No credentials, wallet methods or arbitrary URLs.
 const hex=/^0x[0-9a-f]{64}$/i,btc=/^[0-9a-f]{64}$/i;
-const provider=(source,url)=>Object.freeze({source,url});
+const provider=(source,url,options={})=>Object.freeze({source,url,...options});
 const base58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const native=(name,color,adapter,identity,unit,hash,tx,source,url,blockUrl,txUrl,extra={})=>Object.freeze({name,color,adapter,identity,unit,hash,tx,native:true,providers:Object.freeze([provider(source,url)]),blockUrl,txUrl,...extra});
-const evm=(name,color,chainId,explorer,primary,backup)=>Object.freeze({name,color,chainId,explorer,unit:'Blok',hash:hex,tx:hex,evm:true,providers:Object.freeze([primary,...(backup?[backup]:[])])});
+const evm=(name,color,chainId,explorer,primary,backup,...additional)=>Object.freeze({name,color,chainId,explorer,unit:'Blok',hash:hex,tx:hex,evm:true,providers:Object.freeze([primary,...(backup?[backup]:[]),...additional])});
 export const CHAIN_SOURCES=Object.freeze({
  BTC:Object.freeze({name:'Bitcoin',color:'#f2bd68',unit:'Blok',hash:btc,tx:btc,providers:Object.freeze([provider('Mempool.space Bitcoin','https://mempool.space/api'),provider('Blockstream Bitcoin','https://blockstream.info/api')])}),
- ETH:evm('Ethereum','#91b3ff',1,'https://etherscan.io',provider('PublicNode Ethereum','https://ethereum-rpc.publicnode.com'),provider('PublicNode Ethereum alternate','https://ethereum.publicnode.com')),
+ ETH:evm('Ethereum','#91b3ff',1,'https://etherscan.io',provider('PublicNode Ethereum','https://ethereum-rpc.publicnode.com'),provider('Alchemy Ethereum public','https://eth-mainnet.g.alchemy.com/public',{timeoutMs:7000}),provider('PublicNode Ethereum alternate','https://ethereum.publicnode.com')),
  SOL:Object.freeze({name:'Solana',color:'#48e0c1',unit:'Slot finalized',hash:/^[1-9A-HJ-NP-Za-km-z]{32,44}$/,tx:/^[1-9A-HJ-NP-Za-km-z]{64,88}$/,providers:Object.freeze([provider('PublicNode Solana','https://solana-rpc.publicnode.com')])}),
  BNB:evm('BNB Chain','#efc854',56,'https://bscscan.com',provider('PublicNode BNB','https://bsc-rpc.publicnode.com'),provider('BNB Chain RPC','https://bsc-dataseed.bnbchain.org')),
  POL:evm('Polygon PoS','#b58aff',137,'https://polygonscan.com',provider('PublicNode Polygon','https://polygon-bor-rpc.publicnode.com')),
@@ -27,3 +27,4 @@ export const CHAIN_SOURCES=Object.freeze({
  XRP:native('XRP Ledger','#a3cedb','xrpl','0','Ledger tervalidasi',btc,btc,'XRPL Cluster Mainnet','https://xrplcluster.com','https://xrpscan.com/ledger/{id}','https://xrpscan.com/tx/{id}',{blockRef:'height',finality:'Ledger tervalidasi menurut provider',providers:Object.freeze([provider('XRPL Cluster Mainnet','https://xrplcluster.com'),provider('Honeycluster Mainnet','https://honeycluster.io')])})
 });
 export const CORE_CHAINS=Object.freeze(['BTC','ETH','SOL']);
+

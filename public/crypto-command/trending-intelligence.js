@@ -1,3 +1,4 @@
+import {discoveryFreshness,SNAPSHOT_LIMIT_MS} from './discovery-freshness.js';
 // Source-backed discovery. Provider ranking and pool creation are separate observations.
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const usd=n=>n===null?'Data sumber menyusul':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?8:2,notation:n>=1000000?'compact':'standard'}).format(n);
@@ -8,6 +9,7 @@ const anchor=document.querySelector('#market');if(anchor)anchor.before(section);
 let mode='trending',controller=null,generation=0,expanded=false;const cache=new Map();
 const grid=section.querySelector('.trend-grid'),status=section.querySelector('.trend-status');
 function render(data){
+ if(data.status==='expired'||discoveryFreshness(data,mode).state==='expired'){renderExpired(data);return;}
  grid.replaceChildren();for(const row of data.rows.slice(0,expanded?12:3)){
   const card=el('article',undefined,'trend-card'),head=el('div',undefined,'trend-card-head'),badge=el('span',String(row.rank).padStart(2,'0'),'trend-rank'),title=el('div');title.append(el('h3',row.symbol),el('p',row.name));const identity=el('span',row.symbol.slice(0,2).toUpperCase(),'trend-token-identity');identity.title='Identitas token · '+row.symbol;if(row.logoUrl){const logo=el('img');logo.src=row.logoUrl;logo.alt='Logo '+row.symbol+' dari metadata sumber';logo.width=40;logo.height=40;logo.loading='lazy';logo.decoding='async';logo.referrerPolicy='no-referrer';logo.onerror=()=>logo.remove();identity.append(logo);}head.append(badge,identity,title,el('span',row.network.toUpperCase(),'trend-chain'));card.append(head);
   const price=el('div',undefined,'trend-price');price.append(el('strong',usd(row.price)));const change=el('span',pct(row.change24h)+' · 24h',row.change24h===null?'':row.change24h>=0?'positive':'negative');price.append(change);card.append(price);
@@ -18,13 +20,22 @@ function render(data){
  }
  const more=section.querySelector('.trend-expand');more.hidden=data.rows.length<=3;more.textContent=expanded?'Ringkas ke 3 aset':'Jelajahi '+data.rows.length+' aset';updateStatus(data);
 }
-function updateStatus(data){const age=Math.max(0,Math.floor((Date.now()-data.retrievedAt)/1000));status.textContent='GeckoTerminal · '+data.rows.length+' aset · Diambil '+new Date(data.retrievedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · Usia '+age+' detik'+(data.status==='snapshot'||age>300?' · Snapshot sumber':'')+(data.status==='snapshot'?' · Pembaruan terjadwal':'');}
+function renderExpired(data){
+ grid.replaceChildren();section.querySelector('.trend-expand').hidden=true;section.dataset.freshness='expired';section.querySelector('.tag').textContent='SINKRONISASI SUMBER';
+ const observed=data.lastObservationAt||data.retrievedAt;
+ status.textContent=(data.source||'GeckoTerminal')+' · Sinkronisasi sumber · Batas kesegaran '+SNAPSHOT_LIMIT_MS[mode]/60000+' menit'+(observed?' · Observasi terakhir '+new Date(observed).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB':'');
+}
+function updateStatus(data){
+ const fresh=discoveryFreshness(data,mode);if(fresh.state==='expired'){renderExpired(data);return;}section.dataset.freshness=fresh.state;section.querySelector('.tag').textContent=fresh.state==='current'?'OBSERVASI TERKINI':'SNAPSHOT BERSUMBER';
+ status.textContent=(data.source||'GeckoTerminal')+' · '+data.rows.length+' aset · Diambil '+new Date(data.retrievedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · Usia '+fresh.ageSeconds+' detik · '+(fresh.state==='current'?'Observasi terkini':'Snapshot sumber · Pembaruan terjadwal');
+}
 async function load(){
  controller?.abort();const ctl=controller=new AbortController(),id=++generation,wanted=mode,saved=cache.get(wanted);if(saved)render(saved);else{grid.replaceChildren();section.querySelector('.trend-expand').hidden=true;status.textContent='Sinkronisasi '+(wanted==='new'?'pool baru':'trending')+' · GeckoTerminal…'}
  const timer=setTimeout(()=>ctl.abort(),15000);
- try{const response=await fetch('/api/trending-intelligence?mode='+wanted,{signal:ctl.signal});const data=await response.json();if(!response.ok||!['available','snapshot'].includes(data.status)||data.mode!==wanted||!Array.isArray(data.rows)||!data.rows.length)throw Error('SOURCE_REFRESH');if(id!==generation)return;cache.set(wanted,data);render(data)}catch{if(id!==generation)return;if(saved){updateStatus(saved);status.textContent+=' · Pembaruan sumber diperlukan'}else status.textContent='GeckoTerminal · Sinkronisasi memerlukan respons sumber · Pembaruan otomatis 120 detik'}finally{clearTimeout(timer)}
+ try{const response=await fetch('/api/trending-intelligence?mode='+wanted,{signal:ctl.signal});const data=await response.json();if(id!==generation)return;if(!response.ok||!['available','snapshot','expired'].includes(data.status)||data.mode!==wanted||!Array.isArray(data.rows)||(data.status!=='expired'&&!data.rows.length))throw Error('SOURCE_REFRESH');if(data.status==='expired'){cache.delete(wanted);renderExpired(data)}else{cache.set(wanted,data);render(data)}}catch{if(id!==generation)return;if(saved){if(discoveryFreshness(saved,mode).state==='expired'){cache.delete(wanted);renderExpired(saved)}else{updateStatus(saved);status.textContent+=' · Pembaruan sumber terjadwal'}}else status.textContent='GeckoTerminal · Sinkronisasi memerlukan respons sumber · Pembaruan otomatis 120 detik'}finally{clearTimeout(timer)}
 }
 section.querySelectorAll('[data-trend]').forEach(button=>button.onclick=()=>{mode=button.dataset.trend;expanded=false;section.querySelectorAll('[data-trend]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));load()});
 section.querySelector('.trend-expand').onclick=()=>{expanded=!expanded;const saved=cache.get(mode);if(saved)render(saved)};
-const poll=setInterval(()=>{if(!document.hidden)load()},120000),ageTimer=setInterval(()=>{const saved=cache.get(mode);if(saved&&!status.textContent.includes('diperlukan'))updateStatus(saved)},15000);
+const poll=setInterval(()=>{if(!document.hidden)load()},120000),ageTimer=setInterval(()=>{const saved=cache.get(mode);if(saved){updateStatus(saved);if(discoveryFreshness(saved,mode).state==='expired')cache.delete(mode)}},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const saved=cache.get(mode);if(saved)updateStatus(saved);load()}});
 window.addEventListener('pagehide',()=>{controller?.abort();clearInterval(poll);clearInterval(ageTimer)},{once:true});if(anchor)load();

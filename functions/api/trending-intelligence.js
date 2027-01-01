@@ -1,4 +1,5 @@
 import snapshots from '../../data/trending-snapshots.js';
+import {deliverDiscovery,DISCOVERY_REFRESH_MS} from '../../public/crypto-command/discovery-freshness.js';
 const ORIGIN='https://api.geckoterminal.com/api/v2';
 const number=v=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
 export function tokenLogo(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&['coin-images.coingecko.com','assets.coingecko.com','assets.geckoterminal.com'].includes(u.hostname)?u.href:null}catch{return null}}
@@ -23,9 +24,9 @@ export async function handleTrending(request,fetcher=globalThis.fetch,seeds=snap
  if(request.method!=='GET')return json({status:'unavailable',code:'READ_ONLY'},405);
  const q=new URL(request.url).searchParams,mode=q.get('mode')||'trending';
  if(!['trending','new'].includes(mode)||[...q.keys()].some(k=>k!=='mode')||q.getAll('mode').length>1)return json({status:'unavailable',code:'INVALID_QUERY'},400);
- const cache=globalThis.caches?.default,key=new Request(new URL('/api/trending-intelligence?mode='+mode,request.url));let stored=null;
+ const cache=globalThis.caches?.default,key=new Request(new URL('/api/trending-intelligence?mode='+mode+'&schema=freshness-v2',request.url));let stored=null;
  if(cache){try{stored=await (await cache.match(key))?.json()}catch{}}
- if(stored&&(Date.now()-stored.retrievedAt<120000&&stored.status==='available'||stored.nextRetryAt>Date.now()))return json(stored);
+ if(stored&&(Date.now()-stored.retrievedAt<DISCOVERY_REFRESH_MS&&stored.status==='available'||stored.nextRetryAt>Date.now()))return json(deliverDiscovery(stored,mode));
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);let retrySeconds=120;
  try{
   const r=await fetcher(ORIGIN+'/networks/'+(mode==='new'?'new_pools':'trending_pools')+'?include=base_token,quote_token&page=1',{signal:ctl.signal,redirect:'manual',headers:{Accept:'application/json;version=20230203'}});
@@ -35,10 +36,10 @@ export async function handleTrending(request,fetcher=globalThis.fetch,seeds=snap
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
   const data=normalizePools(JSON.parse(new TextDecoder().decode(bytes)),mode);
   if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});
-  return json(data);
+  return json(deliverDiscovery(data,mode));
  }catch(error){
   const detail=/^PROVIDER_HTTP_\d{3}$|^(INVALID_SOURCE|NO_VALID_POOLS|RESPONSE_LIMIT)$/.test(error.message)?error.message:error.name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_CONNECTION';
-  const prior=stored||seeds[mode];if(prior?.rows?.length){const data={...prior,status:'snapshot',refreshCode:detail,nextRetryAt:Date.now()+retrySeconds*1000};if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});return json(data)}
+  const prior=[stored,seeds[mode]].filter(d=>d?.rows?.length&&Number.isFinite(d.retrievedAt)&&d.retrievedAt<=Date.now()+30000).sort((a,b)=>b.retrievedAt-a.retrievedAt)[0];if(prior?.rows?.length){const data={...prior,status:'snapshot',refreshCode:detail,nextRetryAt:Date.now()+retrySeconds*1000};if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});return json(deliverDiscovery(data,mode))}
   return json({status:'unavailable',code:'SOURCE_REFRESH_REQUIRED',detail,source:'GeckoTerminal'},503)
  }finally{clearTimeout(timer)}
 }

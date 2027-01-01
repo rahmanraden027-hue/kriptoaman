@@ -18,7 +18,7 @@ export async function readObservation(network,fetcher=(url,options)=>globalThis.
  const config=Object.hasOwn(CHAIN_SOURCES,network)?CHAIN_SOURCES[network]:null;if(!config)throw new Error('Unsupported network');
  let lastError;
  for(const [rank,provider]of config.providers.entries()){
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),config.native?8000:4500),started=Date.now();let stage='NORMALIZE';
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),Math.min(8000,provider.timeoutMs||(config.native?8000:4500))),started=Date.now();let stage='NORMALIZE';
   try{
    let height,blockHash,ids,txCount,sampled=false,chainIdentity;
    if(config.native){
@@ -46,13 +46,14 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function onRequestGet({request}){
  const network=new URL(request.url).searchParams.get('network');if(!Object.hasOwn(CHAIN_SOURCES,network))return json({status:'UNAVAILABLE',error:'Unsupported network'},400);
  try{
-  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-backoff-v4',request.url),{method:'GET'});
+  const cache=globalThis.caches?.default,key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version='+(network==='ETH'?'ethereum-read-fallback-v1':'native-mainnets-backoff-v4'),request.url),{method:'GET'});
   if(cache){try{const hit=await cache.match(key);if(hit){const d=await hit.json();if(d.status==='UNAVAILABLE'&&Number.isFinite(d.cooldownUntil)&&d.cooldownUntil>Date.now())return json({...d,retryAfterSeconds:Math.ceil((d.cooldownUntil-Date.now())/1000)},503);const age=Date.now()-Date.parse(d.observedAt);if(age>=0&&age<(CHAIN_SOURCES[network].cacheMs||45000))return json(d)}}catch{/* Cache failures do not replace fresh reads. */}}
   const d=await readObservation(network);if(cache){try{await cache.put(key,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+Math.ceil((CHAIN_SOURCES[network].cacheMs||45000)/1000)}}))}catch{}}
   return json(d);
  }catch(e){const code=/^PROVIDER_[A-Z_0-9]+$/.test(e.observationCode||'')?e.observationCode:'PROVIDER_READ_FAILED';const limited=['PROVIDER_HTTP_429','PROVIDER_RATE_LIMIT'].includes(code),retryAfterSeconds=limited?(e.retryAfterSeconds||300):null;const data={network,status:'UNAVAILABLE',error:'Provider observation unavailable',code,stage:e.observationStage||'NORMALIZE',...(limited?{retryAfterSeconds,cooldownUntil:Date.now()+retryAfterSeconds*1000}:{})};
-  if(limited){try{const key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version=native-mainnets-backoff-v4',request.url),{method:'GET'});await globalThis.caches?.default?.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+retryAfterSeconds}}))}catch{}}
+  if(limited){try{const key=new Request(new URL('/api/intelligence-chain?network='+network+'&observation_version='+(network==='ETH'?'ethereum-read-fallback-v1':'native-mainnets-backoff-v4'),request.url),{method:'GET'});await globalThis.caches?.default?.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+retryAfterSeconds}}))}catch{}}
   return json(data,503);
  }
 }
 export function onRequest({request}){return request.method==='GET'?onRequestGet({request}):json({status:'UNAVAILABLE',error:'GET only'},405)}
+

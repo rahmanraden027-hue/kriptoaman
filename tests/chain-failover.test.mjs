@@ -9,3 +9,14 @@ test('wrong chain identity is rejected before block read and never shown as anot
 test('Bitcoin failover restarts both reads against backup without mixing block and IDs',async()=>{const c=CHAIN_SOURCES.BTC,seen=[];const d=await readObservation('BTC',async(url)=>{seen.push(url);if(url.startsWith(c.providers[0].url))return new Response(null,{status:429});return new Response(JSON.stringify(url.endsWith('/blocks')?[{height:12,id:'a'.repeat(64),tx_count:1}]:['b'.repeat(64)]))});assert.equal(d.source,'Blockstream Bitcoin');assert.deepEqual(seen,[c.providers[0].url+'/blocks',c.providers[1].url+'/blocks',c.providers[1].url+'/block/'+'a'.repeat(64)+'/txids']);});
 test('client rejects wrong chain IDs, source spoofing and arbitrary URLs even with valid hashes',async()=>{const d=await readObservation('OP',async(url,o)=>ok(JSON.parse(o.body).method==='eth_chainId'?'0xa':block));for(const extra of [{chainId:1},{source:'unknown'},{sourceUrl:'https://attacker.invalid'}])assert.throws(()=>normalizeObservation({...d,...extra},'OP'));});
 test('connector set is bounded at twenty and API never accepts catalog-only networks or writes',async()=>{assert.equal(Object.keys(CHAIN_SOURCES).length,20);for(const n of ['UNKNOWN','__proto__','https://attacker.invalid'])assert.equal((await onRequest({request:new Request('https://local/api/intelligence-chain?network='+encodeURIComponent(n))})).status,400);assert.equal((await onRequest({request:new Request('https://local/api/intelligence-chain?network=BNB',{method:'POST'})})).status,405);});
+
+
+test('Ethereum rate limits fail over to the independent Alchemy reader with mainnet identity checks',async()=>{
+ const c=CHAIN_SOURCES.ETH,seen=[];assert.equal(c.providers[1].url,'https://eth-mainnet.g.alchemy.com/public');
+ const d=await readObservation('ETH',async(url,o)=>{const q=JSON.parse(o.body);seen.push([url,q.method]);if(url===c.providers[0].url)return new Response(null,{status:429});return ok(q.method==='eth_chainId'?'0x1':block)});
+ assert.equal(d.source,'Alchemy Ethereum public');assert.equal(d.chainId,1);assert.equal(d.fallbackUsed,true);assert.deepEqual(seen.map(x=>x[1]),['eth_chainId','eth_chainId','eth_getBlockByNumber']);assert.equal(normalizeObservation(d,'ETH').sourceUrl,c.providers[1].url);
+});
+test('an independent fallback reporting another chain is skipped before any block is read',async()=>{
+ const c=CHAIN_SOURCES.ETH,seen=[];const d=await readObservation('ETH',async(url,o)=>{const q=JSON.parse(o.body);seen.push([url,q.method]);if(url===c.providers[0].url)return new Response(null,{status:429});return ok(q.method==='eth_chainId'?(url===c.providers[1].url?'0x89':'0x1'):block)});
+ assert.equal(d.source,c.providers[2].source);assert.deepEqual(seen.filter(x=>x[0]===c.providers[1].url).map(x=>x[1]),['eth_chainId']);
+});
