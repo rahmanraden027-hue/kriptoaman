@@ -26,7 +26,7 @@ for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP'])
  if(n==='ATOM')assert.equal(d.ids[0],'039058C6F2C0CB492C533B0A4D14EF77CC0F78ABCCCED5287D84A1A2011CFB81');
  const ref=observationBlockRef(n,d),link=explorerUrl(n,'block',ref);assert.ok(link?.startsWith('https://'));assert.equal(explorerUrl(n,'block','javascript:alert(1)'),null);
 });
-test('native identities are checked before data can be labeled mainnet',async()=>{for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP']){await assert.rejects(readObservation(n,async(url,o)=>{const d=fixture(n,url,o);if(n==='NEAR')d.result.chain_id='testnet';if(n==='APT')d.chain_id=2;if(n==='SUI')d.data.chainIdentifier='wrong';if(n==='ATOM')d.result.block.header.chain_id='testnet';if(n==='DOT')d.result='0x'+'0'.repeat(64);if(n==='ADA')d[0].networkmagic='0';if(n==='TRX')d.blockID='0'.repeat(64);if(n==='LTC'||n==='DOGE'){if(!url.startsWith(CHAIN_SOURCES[n].providers[0].url))return reply(n==='LTC'?[{height:0,id:hash}]:{status:'success',data:{height:0,hash}});d.name='TEST';}if(n==='XRP')d.result.info.network_id=1;return reply(d)}),e=>e.observationCode==='PROVIDER_CHAIN_MISMATCH')}});
+test('native identities are checked before data can be labeled mainnet',async()=>{for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP']){await assert.rejects(readObservation(n,async(url,o)=>{const d=fixture(n,url,o);if(n==='NEAR')d.result.chain_id='testnet';if(n==='APT')d.chain_id=2;if(n==='SUI')d.data.chainIdentifier='wrong';if(n==='ATOM')d.result.block.header.chain_id='testnet';if(n==='DOT')d.result='0x'+'0'.repeat(64);if(n==='ADA')d[0].networkmagic='0';if(n==='TRX')d.blockID='0'.repeat(64);if(n==='LTC'||n==='DOGE'){if(!url.startsWith(CHAIN_SOURCES[n].providers[0].url))return reply(url.startsWith('https://litecoinspace.org/')?[{height:0,id:hash}]:{status:'success',data:{height:0,hash}});d.name='TEST';}if(n==='XRP')d.result.info.network_id=1;return reply(d)}),e=>e.observationCode==='PROVIDER_CHAIN_MISMATCH')}});
 test('truncated transaction lists and unvalidated XRPL ledgers fail closed',async()=>{
  await assert.rejects(readObservation('APT',async(url,o)=>{const d=fixture('APT',url,o);if(d.transactions)d.transactions.pop();return reply(d)}));
  await assert.rejects(readObservation('XRP',async(url,o)=>{const d=fixture('XRP',url,o);if(d.result.ledger)d.result.validated=false;return reply(d)}));
@@ -83,4 +83,15 @@ test('legacy cooldown avoids re-reading throttled original providers while enabl
  globalThis.caches={default:{match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>entries.set(k.url,v.clone())}};
  globalThis.fetch=async(url,o)=>{if(url!==c.providers[2].url){originalCalls++;throw Error('Original throttled source must not be called');}const q=JSON.parse(o.body);return reply({result:q.method==='eth_chainId'?'0x2105':{number:'0x64',hash:hex,transactions:['0x'+tx]}})};
  try{const r=await onRequest({request:req});assert.equal(r.status,200);assert.equal((await r.json()).source,c.providers[2].source);assert.equal(originalCalls,0);}finally{globalThis.fetch=initialFetch;if(initialCaches===undefined)delete globalThis.caches;else globalThis.caches=initialCaches;}
+});
+
+test('Litecoin uses SoChain tertiary provider when primary is limited and LitecoinSpace returns 502',async()=>{
+ const c=CHAIN_SOURCES.LTC,p=c.providers[2],calls=[];
+ const d=await readObservation('LTC',async url=>{calls.push(url);if(url.startsWith(c.providers[0].url))return new Response(null,{status:429});if(url.startsWith(c.providers[1].url))return new Response(null,{status:502});assert.ok(url.startsWith(p.url));return reply({status:'success',data:url.endsWith('/0')?{height:0,hash:p.genesis}:url.endsWith('/best_block_hash/LTC')?{hash}:{height:100,hash,num_txs:16,txs:ids,is_orphan:false}})});
+ assert.equal(d.source,'SoChain Litecoin');assert.equal(d.txCount,16);assert.equal(d.chainIdentity,c.identity);assert.ok(normalizeObservation(d,'LTC'));assert.equal(calls.length,5);
+});
+test('SoChain quota cooldown is shared by Litecoin and Dogecoin, rather than retried via another chain',async()=>{
+ const ltc=CHAIN_SOURCES.LTC,doge=CHAIN_SOURCES.DOGE,cooldowns=new Map();let sochainCalls=0;
+ const fetcher=async url=>{if(url.startsWith('https://sochain.com/')){sochainCalls++;return new Response(null,{status:429,headers:{'Retry-After':'600'}})}return new Response(null,{status:503})};
+ await assert.rejects(readObservation('LTC',fetcher,cooldowns));await assert.rejects(readObservation('DOGE',fetcher,cooldowns));assert.equal(sochainCalls,1);
 });
