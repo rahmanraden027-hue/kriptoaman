@@ -31,3 +31,5 @@ function mount(){
  window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
 }
 if(typeof document!=='undefined')mount();
+// Cross-workspace actions retain their selected transaction and open its inspector.
+if(typeof document!=='undefined')document.addEventListener('kriptoaman:inspect-bitcoin',()=>{if(workspaceForHash(location.hash)!=='inspector')location.hash='transaction-inspector';});
