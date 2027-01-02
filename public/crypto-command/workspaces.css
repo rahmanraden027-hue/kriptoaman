@@ -31,3 +31,15 @@ body[data-workspace=overview] .executive-research-column{grid-column:1/-1;displa
 
 body[data-workspace=overview] .status-strip>#live-summary{display:none}
 .network-quick-details .activity-detail{margin-top:12px}
+
+/* Final shared palette. Token logos, chain identities and chart encodings retain their colors. */
+:root{--ka-panel-top:#0a2030;--ka-panel-bottom:#071321;--ka-panel-border:#294b61;--ka-panel-radius:12px;--ka-text:#e9f1fb;--ka-secondary:#adc6d8;--ka-accent:#51d7dc;--ka-gold:#ebc86e}
+#signal-radar.signal-radar{background:radial-gradient(ellipse at 20% 60%,#0b444c38,transparent 60%),linear-gradient(135deg,var(--ka-panel-top),var(--ka-panel-bottom));border-color:var(--ka-panel-border);border-radius:var(--ka-panel-radius);color:var(--ka-text)}
+#company-banners.company-banners,#crypto-news.crypto-news,.executive-disclosure{border-color:var(--ka-panel-border);border-radius:var(--ka-panel-radius);color:var(--ka-text)}
+.company-banner-head,.sr-head{border-bottom-color:var(--ka-panel-border)}
+.sr-head h2 span,.sr-orbit-caption,.sr-signals-head,.sr-footer,.sr-kpis small,.news-footer,.news-meta,.company-slide small,.trend-status,.live-card-time,.live-card-source{color:var(--ka-secondary)}
+.sr-head p,.news-kicker,.company-kicker{color:var(--ka-accent)}
+.company-banner-counter,.company-banner-link,.news-action{color:var(--ka-gold)}
+body[data-workspace] :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ka-accent);outline-offset:3px}
+body[data-workspace] :is(.sr-pause,.company-banner-controls button,.news-refresh,.news-more){min-height:44px}
+@media(prefers-reduced-motion:reduce){body[data-workspace]{scroll-behavior:auto}}
