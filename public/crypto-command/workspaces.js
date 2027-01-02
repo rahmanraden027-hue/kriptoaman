@@ -12,6 +12,8 @@ function mount(){
  const main=document.querySelector('main'),nav=document.querySelector('.topbar nav');if(!main||!nav)return;
  nav.replaceChildren(...WORKSPACE_LINKS.map(([id,label])=>{const a=document.createElement('a');a.href='#'+id;a.textContent=label;return a;}));
  const routes=[['.reference-hero,.status-strip,#data-status,#signal-radar,#company-banners,#crypto-news,.ecosystem','overview'],['#market,#market-structure,.heatmap-panel,#trending-intelligence','markets'],['#network-activity,#live-observations,#atlas-workspace,#explorer-workspace','network'],['#transaction-inspector','inspector'],['#research,#analytics-workspace,#spatial-workspace','research']];
+ const quick=document.querySelector('#network-activity .activity-detail');
+ if(quick){const box=document.createElement('details');box.className='network-quick-details visual-information';const summary=document.createElement('summary');summary.textContent='Detail jaringan terpilih';quick.before(box);box.append(summary,quick);}
  let workspace='',mapView=false;
  function marketViews(){const market=document.querySelector('#market'),map=document.querySelector('.heatmap-panel');if(!market||!map)return;
   map.id='market-map';
