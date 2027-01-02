@@ -26,7 +26,7 @@ for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP'])
  if(n==='ATOM')assert.equal(d.ids[0],'039058C6F2C0CB492C533B0A4D14EF77CC0F78ABCCCED5287D84A1A2011CFB81');
  const ref=observationBlockRef(n,d),link=explorerUrl(n,'block',ref);assert.ok(link?.startsWith('https://'));assert.equal(explorerUrl(n,'block','javascript:alert(1)'),null);
 });
-test('native identities are checked before data can be labeled mainnet',async()=>{for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP']){await assert.rejects(readObservation(n,async(url,o)=>{const d=fixture(n,url,o);if(n==='NEAR')d.result.chain_id='testnet';if(n==='APT')d.chain_id=2;if(n==='SUI')d.data.chainIdentifier='wrong';if(n==='ATOM')d.result.block.header.chain_id='testnet';if(n==='DOT')d.result='0x'+'0'.repeat(64);if(n==='ADA')d[0].networkmagic='0';if(n==='TRX')d.blockID='0'.repeat(64);if(n==='LTC'||n==='DOGE')d.name='TEST';if(n==='XRP')d.result.info.network_id=1;return reply(d)}),e=>e.observationCode==='PROVIDER_CHAIN_MISMATCH')}});
+test('native identities are checked before data can be labeled mainnet',async()=>{for(const n of ['NEAR','APT','SUI','ATOM','DOT','ADA','TRX','LTC','DOGE','XRP']){await assert.rejects(readObservation(n,async(url,o)=>{const d=fixture(n,url,o);if(n==='NEAR')d.result.chain_id='testnet';if(n==='APT')d.chain_id=2;if(n==='SUI')d.data.chainIdentifier='wrong';if(n==='ATOM')d.result.block.header.chain_id='testnet';if(n==='DOT')d.result='0x'+'0'.repeat(64);if(n==='ADA')d[0].networkmagic='0';if(n==='TRX')d.blockID='0'.repeat(64);if(n==='LTC'||n==='DOGE'){if(!url.startsWith(CHAIN_SOURCES[n].providers[0].url))return reply(n==='LTC'?[{height:0,id:hash}]:{status:'success',data:{height:0,hash}});d.name='TEST';}if(n==='XRP')d.result.info.network_id=1;return reply(d)}),e=>e.observationCode==='PROVIDER_CHAIN_MISMATCH')}});
 test('truncated transaction lists and unvalidated XRPL ledgers fail closed',async()=>{
  await assert.rejects(readObservation('APT',async(url,o)=>{const d=fixture('APT',url,o);if(d.transactions)d.transactions.pop();return reply(d)}));
  await assert.rejects(readObservation('XRP',async(url,o)=>{const d=fixture('XRP',url,o);if(d.result.ledger)d.result.validated=false;return reply(d)}));
@@ -38,5 +38,49 @@ test('NEAR and XRP use tested alternate providers when their first source refuse
 test('rate-limit cooldown is cached and honored without repeatedly calling the provider',async()=>{
  const originalFetch=globalThis.fetch,originalCaches=globalThis.caches;const entries=new Map();let calls=0;
  globalThis.caches={default:{match:async key=>entries.get(key.url)?.clone(),put:async(key,value)=>{entries.set(key.url,value.clone())}}};globalThis.fetch=async()=>{calls++;return new Response(null,{status:429,headers:{'Retry-After':'120'}})};
- try{const context={request:new Request('https://staging.example/api/intelligence-chain?network=LTC')};const first=await onRequest(context);assert.equal(first.status,503);assert.equal(first.headers.get('Retry-After'),'120');const one=await first.json();assert.equal(one.code,'PROVIDER_HTTP_429');const second=await onRequest(context);assert.equal(second.status,503);const two=await second.json();assert.ok(two.retryAfterSeconds>0&&two.retryAfterSeconds<=120);assert.equal(calls,1);}finally{globalThis.fetch=originalFetch;if(originalCaches===undefined)delete globalThis.caches;else globalThis.caches=originalCaches;}
+ try{const context={request:new Request('https://staging.example/api/intelligence-chain?network=LTC')};const first=await onRequest(context);assert.equal(first.status,503);assert.equal(first.headers.get('Retry-After'),'120');const one=await first.json();assert.equal(one.code,'PROVIDER_HTTP_429');const second=await onRequest(context);assert.equal(second.status,503);const two=await second.json();assert.ok(two.retryAfterSeconds>0&&two.retryAfterSeconds<=120);assert.equal(calls,CHAIN_SOURCES.LTC.providers.length);}finally{globalThis.fetch=originalFetch;if(originalCaches===undefined)delete globalThis.caches;else globalThis.caches=originalCaches;}
+});
+
+test('LitecoinSpace and SoChain fallback verify genesis, tip and sampled IDs after primary rate limit',async()=>{
+ for(const n of ['LTC','DOGE']){
+  const c=CHAIN_SOURCES[n],provider=c.providers[1];const d=await readObservation(n,async url=>{
+   if(url.startsWith(c.providers[0].url))return new Response(null,{status:429});
+   assert.ok(url.startsWith(provider.url));
+   if(n==='LTC')return reply(url.endsWith('/blocks/0')?[{height:0,id:provider.genesis}]:url.endsWith('/blocks')?[{height:100,id:hash,tx_count:16}]:ids);
+   return reply({status:'success',data:url.endsWith('/0')?{height:0,hash:provider.genesis}:url.endsWith('/best_block_hash/DOGE')?{hash}:{height:100,hash,num_txs:16,txs:ids,is_orphan:false}});
+  });assert.equal(d.source,provider.source);assert.equal(d.fallbackUsed,true);assert.equal(d.txCount,16);assert.ok(normalizeObservation(d,n));
+ }
+});
+test('fallback rejects wrong genesis and incomplete or orphaned block data',async()=>{
+ for(const n of ['LTC','DOGE'])for(const failure of ['genesis','transactions']){
+  const c=CHAIN_SOURCES[n],p=c.providers[1];
+  await assert.rejects(readObservation(n,async url=>{
+   if(url.startsWith(c.providers[0].url))return new Response(null,{status:503});
+   if(n==='LTC')return reply(url.endsWith('/blocks/0')?[{height:0,id:failure==='genesis'?hash:p.genesis}]:url.endsWith('/blocks')?[{height:100,id:hash,tx_count:16}]:ids.slice(1));
+   return reply({status:'success',data:url.endsWith('/0')?{height:0,hash:failure==='genesis'?hash:p.genesis}:url.endsWith('/best_block_hash/DOGE')?{hash}:{height:100,hash,num_txs:16,txs:ids.slice(1),is_orphan:false}});
+  }));
+ }
+});
+
+test('a successful fallback does not cause an early retry of a throttled primary',async()=>{
+ const c=CHAIN_SOURCES.DOGE,p=c.providers[1],cooldowns=new Map();let primaryCalls=0;const fetcher=async url=>{
+  if(url.startsWith(c.providers[0].url)){primaryCalls++;return new Response(null,{status:429,headers:{'Retry-After':'600'}});}
+  return reply({status:'success',data:url.endsWith('/0')?{height:0,hash:p.genesis}:url.endsWith('/best_block_hash/DOGE')?{hash}:{height:100,hash,num_txs:16,txs:ids,is_orphan:false}});
+ };
+ await readObservation('DOGE',fetcher,cooldowns);await readObservation('DOGE',fetcher,cooldowns);assert.equal(primaryCalls,1);
+});
+test('Base uses documented third read-only source with verified chain id',async()=>{
+ const c=CHAIN_SOURCES.BASE,urls=[];const d=await readObservation('BASE',async(url,options)=>{
+  urls.push(url);if(url!==c.providers[2].url)return new Response(null,{status:429});
+  const q=JSON.parse(options.body);return reply({result:q.method==='eth_chainId'?'0x2105':{number:'0x64',hash:hex,transactions:['0x'+tx]}});
+ });assert.equal(d.chainId,8453);assert.equal(d.source,c.providers[2].source);assert.ok(normalizeObservation(d,'BASE'));
+});
+
+test('legacy cooldown avoids re-reading throttled original providers while enabling the new fallback',async()=>{
+ const initialFetch=globalThis.fetch,initialCaches=globalThis.caches,entries=new Map();const c=CHAIN_SOURCES.BASE,origin='https://preview.example',req=new Request(origin+'/api/intelligence-chain?network=BASE');let originalCalls=0;
+ const legacy=origin+'/api/intelligence-chain?network=BASE&observation_version=native-mainnets-backoff-v4';
+ entries.set(legacy,Response.json({status:'UNAVAILABLE',cooldownUntil:Date.now()+300000}));
+ globalThis.caches={default:{match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>entries.set(k.url,v.clone())}};
+ globalThis.fetch=async(url,o)=>{if(url!==c.providers[2].url){originalCalls++;throw Error('Original throttled source must not be called');}const q=JSON.parse(o.body);return reply({result:q.method==='eth_chainId'?'0x2105':{number:'0x64',hash:hex,transactions:['0x'+tx]}})};
+ try{const r=await onRequest({request:req});assert.equal(r.status,200);assert.equal((await r.json()).source,c.providers[2].source);assert.equal(originalCalls,0);}finally{globalThis.fetch=initialFetch;if(initialCaches===undefined)delete globalThis.caches;else globalThis.caches=initialCaches;}
 });

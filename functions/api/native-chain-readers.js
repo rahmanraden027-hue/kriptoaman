@@ -43,6 +43,20 @@ export async function readNative(network,c,url,{json,rpc,signal,fail}){
   const root=await get();if(root?.name!==c.identity)mismatch();if(!c.hash.test(root?.hash||''))bad();const b=await get('/blocks/'+root.hash+'?txstart=0&limit=16');
   if(b?.hash!==root.hash||number(b?.height)!==number(root.height)||!Array.isArray(b?.txids))bad();return {height:number(b.height),blockHash:b.hash,txCount:number(b.n_tx),ids:b.txids,identity:c.identity,sampled:true};
  }
+ if(c.adapter==='litecoinspace'){
+  const genesis=(await get('/blocks/0'))?.[0];if(genesis?.height!==0||genesis?.id!==c.genesis)mismatch();
+  const b=(await get('/blocks'))?.[0];if(!integer(b?.height)||!c.hash.test(b?.id||'')||!integer(b?.tx_count))bad();
+  const txs=await get('/block/'+b.id+'/txids');if(!Array.isArray(txs)||txs.length!==b.tx_count)bad();
+  return {height:b.height,blockHash:b.id,txCount:b.tx_count,ids:txs.slice(0,16),identity:c.identity,sampled:true};
+ }
+ if(c.adapter==='sochain'){
+  const data=async(path)=>{const r=await get(path);if(r?.status!=='success'||!r.data)bad();return r.data};
+  const genesis=await data('/block/'+network+'/0');if(genesis.height!==0||genesis.hash!==c.genesis)mismatch();
+  const tip=await data('/best_block_hash/'+network);if(!c.hash.test(tip.hash||''))bad();
+  const b=await data('/block/'+network+'/'+tip.hash);
+  if(b.hash!==tip.hash||b.is_orphan!==false||!integer(b.height)||!integer(b.num_txs)||!Array.isArray(b.txs)||b.txs.length!==b.num_txs)bad();
+  return {height:b.height,blockHash:b.hash,txCount:b.num_txs,ids:b.txs.slice(0,16),identity:c.identity,sampled:true};
+ }
  if(c.adapter==='xrpl'){
   const info=await call('server_info',[{}]);if(String(info?.info?.network_id)!==c.identity)mismatch();const d=await call('ledger',[{ledger_index:'validated',transactions:true,expand:false}]),b=d?.ledger;
   if(d?.validated!==true||d?.status!=='success'||b?.closed!==true||!Array.isArray(b?.transactions)||d?.ledger_hash!==b.ledger_hash||number(d?.ledger_index)!==number(b.ledger_index))bad();
