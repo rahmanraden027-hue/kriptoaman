@@ -43,3 +43,21 @@ body[data-workspace=overview] .status-strip>#live-summary{display:none}
 body[data-workspace] :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ka-accent);outline-offset:3px}
 body[data-workspace] :is(.sr-pause,.company-banner-controls button,.news-refresh,.news-more){min-height:44px}
 @media(prefers-reduced-motion:reduce){body[data-workspace]{scroll-behavior:auto}}
+
+/* Institutional desktop workspace: market list and active chart in one view. */
+body[data-workspace] .topbar{position:sticky;top:0;z-index:50;background:#060d18;box-shadow:0 1px 0 var(--ka-panel-border)}
+html{scroll-padding-top:156px}
+@media(max-width:1024px){html{scroll-padding-top:184px}}
+@media(min-width:1200px){
+ body[data-workspace=markets] .dashboard-grid{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:16px;align-items:start}
+ body[data-workspace=markets] #market,body[data-workspace=markets] #market-map{grid-column:1!important;grid-row:2;min-width:0}
+ body[data-workspace=markets] #market-structure{grid-column:2!important;grid-row:2;min-width:0}
+ body[data-workspace=markets] #market-view-control,body[data-workspace=markets] #trending-intelligence{grid-column:1/-1}
+ body[data-workspace=markets] #market .table-wrap table{min-width:0;table-layout:auto}
+ body[data-workspace=markets] #market .table-wrap th,body[data-workspace=markets] #market .table-wrap td{padding-inline:8px;font-variant-numeric:tabular-nums}
+ body[data-workspace=markets] #market .table-wrap td{font-size:13px}
+ body[data-workspace=markets] #market .table-wrap th{font-size:11px}
+ body[data-workspace=markets] #market-map .heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+body[data-workspace=markets] .candle-readout{max-width:calc(100% - 16px);line-height:1.5}
+body[data-workspace=markets] .focus-price,body[data-workspace=markets] .market-source{font-variant-numeric:tabular-nums}

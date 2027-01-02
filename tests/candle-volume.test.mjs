@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {volumeStats,validateCandles,ema} from '../public/crypto-command/market-candles.js';
+import {volumeStats,validateCandles,ema,priceAxisPadding} from '../public/crypto-command/market-candles.js';
 
 test('volume preserves candle alignment, includes zero and excludes unknown values',()=>{
  const s=volumeStats([{volume:0},{volume:12.5},{volume:null},{volume:-1},{volume:NaN},{}]);
@@ -13,4 +13,11 @@ test('empty and unavailable volume do not create measured bars',()=>{
 test('valid OHLC candles retain provider volume and EMA remains aligned',()=>{
  const rows=validateCandles([{time:1,open:2,high:4,low:1,close:3,volume:5},{time:2,open:3,high:5,low:2,close:4,volume:0}]);
  assert.equal(rows.length,2);assert.deepEqual(volumeStats(rows).values,[5,0]);assert.equal(ema(rows,20).length,2);
+});
+
+test('price axis reserves label width and keeps a common plotting area',()=>{
+ const measure=label=>label.length*7;
+ assert.equal(priceAxisPadding(['52.047,21','0,000123'],measure,700),79);
+ assert.equal(priceAxisPadding(['0,01'],measure,320),64);
+ assert.equal(priceAxisPadding(['123.456.789,123456'],measure,110),70);
 });

@@ -22,9 +22,9 @@ function render(data){
  const more=section.querySelector('.trend-expand');more.hidden=data.rows.length<=3;more.textContent=expanded?'Ringkas ke 3 aset':'Jelajahi '+data.rows.length+' aset';updateStatus(data);
 }
 function renderExpired(data){
- grid.replaceChildren();section.querySelector('.trend-expand').hidden=true;section.dataset.freshness='expired';section.querySelector('.tag').textContent='SINKRONISASI SUMBER';
+ grid.replaceChildren();section.querySelector('.trend-expand').hidden=true;section.dataset.freshness='expired';section.querySelector('.tag').textContent='PEMBARUAN TERJADWAL';
  const observed=data.lastObservationAt||data.retrievedAt;
- status.textContent=(data.source||'GeckoTerminal')+' · Sinkronisasi · Batas '+SNAPSHOT_LIMIT_MS[mode]/60000+' menit'+(observed?' · Terakhir '+new Date(observed).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB':'');
+ status.textContent=(data.source||'GeckoTerminal')+' · Snapshot melewati batas kesegaran '+SNAPSHOT_LIMIT_MS[mode]/60000+' menit'+(observed?' · Terakhir '+new Date(observed).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB':'');
 }
 function updateStatus(data){
  const fresh=discoveryFreshness(data,mode);if(fresh.state==='expired'){renderExpired(data);return;}section.dataset.freshness=fresh.state;section.querySelector('.tag').textContent=fresh.state==='current'?'OBSERVASI TERKINI':'SNAPSHOT BERSUMBER';
@@ -33,7 +33,7 @@ function updateStatus(data){
 async function load(){
  controller?.abort();const ctl=controller=new AbortController(),id=++generation,wanted=mode,saved=cache.get(wanted);if(saved)render(saved);else{grid.replaceChildren();section.querySelector('.trend-expand').hidden=true;status.textContent='Sinkronisasi '+(wanted==='new'?'pool baru':'trending')+' · GeckoTerminal…'}
  const timer=setTimeout(()=>ctl.abort(),15000);
- try{const response=await fetch('/api/trending-intelligence?mode='+wanted,{signal:ctl.signal});const data=await response.json();if(id!==generation)return;if(!response.ok||!['available','snapshot','expired'].includes(data.status)||data.mode!==wanted||!Array.isArray(data.rows)||(data.status!=='expired'&&!data.rows.length))throw Error('SOURCE_REFRESH');if(data.status==='expired'){cache.delete(wanted);renderExpired(data)}else{cache.set(wanted,data);render(data)}}catch{if(id!==generation)return;if(saved){if(discoveryFreshness(saved,mode).state==='expired'){cache.delete(wanted);renderExpired(saved)}else{updateStatus(saved);status.textContent+=' · Pembaruan terjadwal'}}else status.textContent='GeckoTerminal · Sinkronisasi · 120 detik'}finally{clearTimeout(timer)}
+ try{const response=await fetch('/api/trending-intelligence?mode='+wanted,{signal:ctl.signal});const data=await response.json();if(id!==generation)return;if(!response.ok||!['available','snapshot','expired'].includes(data.status)||data.mode!==wanted||!Array.isArray(data.rows)||(data.status!=='expired'&&!data.rows.length))throw Error('SOURCE_REFRESH');if(data.status==='expired'){cache.delete(wanted);renderExpired(data)}else{cache.set(wanted,data);render(data)}}catch{if(id!==generation)return;if(saved){if(discoveryFreshness(saved,mode).state==='expired'){cache.delete(wanted);renderExpired(saved)}else{updateStatus(saved);status.textContent+=' · Pembaruan terjadwal'}}else{section.dataset.freshness='unavailable';section.querySelector('.tag').textContent='MENUNGGU SUMBER';status.textContent='GeckoTerminal · Percobaan ulang 120 detik'}}finally{clearTimeout(timer)}
 }
 section.querySelectorAll('[data-trend]').forEach(button=>button.onclick=()=>{mode=button.dataset.trend;expanded=false;section.querySelectorAll('[data-trend]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));load()});
 section.querySelector('.trend-expand').onclick=()=>{expanded=!expanded;const saved=cache.get(mode);if(saved)render(saved)};
