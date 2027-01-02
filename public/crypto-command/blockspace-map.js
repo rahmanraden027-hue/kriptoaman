@@ -1,7 +1,7 @@
 // Source-backed treemap: one tile per transaction in a recent observed Bitcoin block.
 const HASH=/^[a-f0-9]{64}$/;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-const btc=n=>(n/1e8).toLocaleString('en-US',{minimumFractionDigits:8,maximumFractionDigits:8})+' BTC';
+const btc=n=>(n/1e8).toLocaleString('id-ID',{minimumFractionDigits:8,maximumFractionDigits:8})+' BTC';
 const fmt=n=>n.toLocaleString('id-ID');
 function mount(inspector){
  if(document.querySelector('#bitcoin-blockspace'))return;
@@ -23,7 +23,7 @@ function mount(inspector){
  const ageTimer=setInterval(age,15000);age();
  function showPopup(t,point){
   const popup=q('#bs-popup');popup.replaceChildren();const header=el('div',undefined,'bs-popup-heading'),title=el('b','Transaksi Bitcoin'),close=el('button','×');close.type='button';close.setAttribute('aria-label','Tutup ringkasan transaksi');close.onclick=closePopup;header.append(title,close);popup.append(header,el('p',t.txid.slice(0,14)+'…'+t.txid.slice(-10),'bs-popup-hash'));
-  const dl=el('dl');for(const [name,value]of [['Nilai output',btc(t.outputSats)],['Biaya',btc(t.feeSats)],['Fee rate',t.feeRate.toFixed(2)+' sat/vB'],['Ukuran',fmt(t.virtualBytes)+' vB']])dl.append(el('dt',name),el('dd',value));popup.append(dl);
+  const dl=el('dl');for(const [name,value]of [['Nilai output',btc(t.outputSats)],['Biaya',btc(t.feeSats)],['Fee rate',t.feeRate.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+' sat/vB'],['Ukuran',fmt(t.virtualBytes)+' vB']])dl.append(el('dt',name),el('dd',value));popup.append(dl);
   const open=el('button','Buka Inspector');open.type='button';open.className='bs-popup-open';open.onclick=()=>{closePopup();document.dispatchEvent(new CustomEvent('kriptoaman:inspect-bitcoin',{detail:{txid:t.txid}}));};popup.append(open);popup.hidden=false;
   const shell=q('.bs-map-shell'),box=shell.getBoundingClientRect(),x=point.clientX-box.left,y=point.clientY-box.top;
   popup.style.left=Math.max(8,Math.min(x+12,shell.clientWidth-popup.offsetWidth-8))+'px';
@@ -44,7 +44,7 @@ function mount(inspector){
  }
  function select(t,point){
   selected=t;draw();const box=q('#bs-detail');box.replaceChildren();box.append(el('span',t.coinbase?'COINBASE · DALAM BLOK':'TRANSAKSI · DALAM BLOK','bs-detail-badge'));
-  const dl=el('dl');for(const [label,value]of [['Hash',t.txid],['Nilai output',btc(t.outputSats)],['Biaya',btc(t.feeSats)],['Fee rate',t.feeRate.toFixed(2)+' sat/vB'],['Ukuran virtual',fmt(t.virtualBytes)+' vB'],['Blok',String(state.block.height)]])dl.append(el('dt',label),el('dd',value));box.append(dl);
+  const dl=el('dl');for(const [label,value]of [['Hash',t.txid],['Nilai output',btc(t.outputSats)],['Biaya',btc(t.feeSats)],['Fee rate',t.feeRate.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+' sat/vB'],['Ukuran virtual',fmt(t.virtualBytes)+' vB'],['Blok',String(state.block.height)]])dl.append(el('dt',label),el('dd',value));box.append(dl);
   const b=el('button','Buka di Transaction Inspector');b.type='button';b.onclick=()=>document.dispatchEvent(new CustomEvent('kriptoaman:inspect-bitcoin',{detail:{txid:t.txid}}));box.append(b);
   const a=el('a','Verifikasi di explorer ↗');a.href='https://mempool.space/tx/'+t.txid;a.target='_blank';a.rel='noopener noreferrer';box.append(a);
   const option=[...q('#bs-select').options].find(o=>o.value===t.txid);if(option)q('#bs-select').value=t.txid;else q('#bs-select').selectedIndex=-1;

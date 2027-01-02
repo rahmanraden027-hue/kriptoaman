@@ -1,0 +1,74 @@
+/* Preserve the visual system while showing one focused workspace. */
+.workspace-hidden,.market-view-hidden{display:none!important}
+.dashboard-grid:not(:has(> :not(.workspace-hidden))),.executive-research-column:not(:has(> :not(.workspace-hidden))){display:none!important}
+body[data-workspace] .topbar nav{display:flex!important;gap:6px;flex-wrap:wrap}
+body[data-workspace] .topbar nav a{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:10px 15px}
+body[data-workspace] .topbar nav a[aria-current=page]{border-color:#43c6d3;background:#103347;color:#dffbff}
+.workspace-view-control{display:flex;gap:6px;grid-column:1/-1;order:0;margin-bottom:0}
+.workspace-view-control button{min-height:44px;padding:9px 20px;font-size:13px}
+.workspace-view-control button[aria-pressed=true]{background:#103547;border-color:#41cbd6;color:#c9ffff}
+body[data-workspace=markets] #market,body[data-workspace=markets] .heatmap-panel,body[data-workspace=markets] #market-structure,body[data-workspace=network] #network-activity{grid-column:1/-1!important}
+body[data-workspace=overview] .executive-research-column{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:20px}
+.executive-data-status{grid-template-columns:1fr 1fr}
+.news-stories{grid-template-columns:1fr!important;gap:0!important;padding:0!important}
+.news-story{border:0!important;border-radius:0!important;border-bottom:1px solid #29495c!important;grid-column:auto!important}
+.news-story:not(:first-child)>a,.news-story:last-child:nth-child(even)>a{display:grid!important;grid-template-columns:112px minmax(0,1fr)!important;align-items:center}
+.news-story:not(:first-child) .news-media{height:92px!important;min-height:0!important;aspect-ratio:auto!important;margin:12px;width:100px}
+.news-story:not(:first-child) .news-content{padding:14px}
+.news-story:not(:first-child) h3{font-size:14px!important;margin:6px 0}
+.news-story:not(:first-child) .news-image-credit,.news-story:not(:first-child) .news-media-mark,.news-story:not(:first-child) .news-action{display:none}
+.crypto-news:not(.news-expanded) .news-story:nth-child(n+4){display:none}
+.news-more{min-height:44px;font-size:12px}
+.company-banner-stage{height:300px;min-height:300px}
+.trend-detail{border-top:1px solid #254557;margin-top:12px;padding-top:8px;color:#a9c6d6;font-size:12px}
+.trend-detail summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#70e0e7}
+.trend-detail>div{display:inline-block;vertical-align:top;width:50%;padding:8px 0}
+.trend-detail dt{font-size:11px;color:#99b4c9}.trend-detail dd{margin:5px 0}
+.ti-active-context{margin:16px 0;padding:12px 14px;border-left:2px solid #e3c36e;background:#0a2638;display:flex;flex-wrap:wrap;gap:8px 18px}
+.ti-active-context span{font:11px ui-monospace,monospace;color:#e3c36e}.ti-active-context code{font-size:12px;overflow-wrap:anywhere;min-width:0}
+@media(max-width:1024px){body[data-workspace=overview] .executive-research-column{grid-template-columns:1fr}.executive-data-status{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){body[data-workspace] .topbar nav{flex-wrap:nowrap;overflow-x:auto}body[data-workspace] .topbar nav a{flex:0 0 auto;padding:10px 12px;font-size:12px}.executive-data-status{grid-template-columns:1fr}.news-story:not(:first-child)>a{grid-template-columns:96px minmax(0,1fr)!important}.news-story:not(:first-child) .news-media{width:84px;height:84px!important;margin:10px}.news-story:not(:first-child) h3{font-size:14px!important}.news-meta{font-size:11px}.company-banner-stage{height:290px;min-height:290px}}
+
+body[data-workspace=overview] .status-strip>#live-summary{display:none}
+.network-quick-details .activity-detail{margin-top:12px}
+
+/* Final shared palette. Token logos, chain identities and chart encodings retain their colors. */
+:root{--ka-panel-top:#0a2030;--ka-panel-bottom:#071321;--ka-panel-border:#294b61;--ka-panel-radius:12px;--ka-text:#e9f1fb;--ka-secondary:#adc6d8;--ka-accent:#51d7dc;--ka-gold:#ebc86e}
+#signal-radar.signal-radar{background:radial-gradient(ellipse at 20% 60%,#0b444c38,transparent 60%),linear-gradient(135deg,var(--ka-panel-top),var(--ka-panel-bottom));border-color:var(--ka-panel-border);border-radius:var(--ka-panel-radius);color:var(--ka-text)}
+#company-banners.company-banners,#crypto-news.crypto-news,.executive-disclosure{border-color:var(--ka-panel-border);border-radius:var(--ka-panel-radius);color:var(--ka-text)}
+.company-banner-head,.sr-head{border-bottom-color:var(--ka-panel-border)}
+.sr-head h2 span,.sr-orbit-caption,.sr-signals-head,.sr-footer,.sr-kpis small,.news-footer,.news-meta,.company-slide small,.trend-status,.live-card-time,.live-card-source{color:var(--ka-secondary)}
+.sr-head p,.news-kicker,.company-kicker{color:var(--ka-accent)}
+.company-banner-counter,.company-banner-link,.news-action{color:var(--ka-gold)}
+body[data-workspace] :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ka-accent);outline-offset:3px}
+body[data-workspace] :is(.sr-pause,.company-banner-controls button,.news-refresh,.news-more){min-height:44px}
+@media(prefers-reduced-motion:reduce){body[data-workspace]{scroll-behavior:auto}}
+
+/* Institutional desktop workspace: market list and active chart in one view. */
+body[data-workspace] .topbar{position:sticky;top:0;z-index:50;background:#060d18;box-shadow:0 1px 0 var(--ka-panel-border)}
+html{scroll-padding-top:156px}
+@media(max-width:1024px){html{scroll-padding-top:184px}}
+@media(min-width:1200px){
+ body[data-workspace=markets] .dashboard-grid{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:16px;align-items:start}
+ body[data-workspace=markets] #market,body[data-workspace=markets] #market-map{grid-column:1!important;grid-row:2;min-width:0}
+ body[data-workspace=markets] #market-structure{grid-column:2!important;grid-row:2;min-width:0}
+ body[data-workspace=markets] #market-view-control,body[data-workspace=markets] #trending-intelligence{grid-column:1/-1}
+ body[data-workspace=markets] #market .table-wrap table{min-width:0;table-layout:auto}
+ body[data-workspace=markets] #market .table-wrap th,body[data-workspace=markets] #market .table-wrap td{padding-inline:8px;font-variant-numeric:tabular-nums}
+ body[data-workspace=markets] #market .table-wrap td{font-size:13px}
+ body[data-workspace=markets] #market .table-wrap th{font-size:11px}
+ body[data-workspace=markets] #market-map .heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+body[data-workspace=markets] .candle-readout{max-width:calc(100% - 16px);line-height:1.5}
+body[data-workspace=markets] .focus-price,body[data-workspace=markets] .market-source{font-variant-numeric:tabular-nums}
+
+/* Market chart instrumentation keeps the original palette and controls. */
+.candle-legend .candle-band-legend{color:#b8a8f5}.candle-legend [hidden]{display:none!important}.candle-controls [data-band][aria-pressed=true]{border-color:#a695ff99;color:#c9baff;background:#a695ff19}
+
+/* Timeline: every tile is one actually observed unit, never an extrapolated block. */
+#chain-timeline .chain-timeline-lane{gap:8px;align-items:center;padding:11px 0}
+#chain-timeline .chain-block{display:grid;grid-template-columns:18px auto;align-items:center;gap:3px 7px;padding:8px 9px;min-width:100px;flex-shrink:0;background:linear-gradient(125deg,#112e40,#0a1d2c);border-color:color-mix(in srgb,var(--node) 55%,#274657);border-radius:7px}
+#chain-timeline .chain-block i{width:13px;height:13px;border:1px solid var(--node);transform:rotate(30deg) skew(-9deg);background:color-mix(in srgb,var(--node) 23%,transparent);box-shadow:3px 3px 0 color-mix(in srgb,var(--node) 32%,transparent),0 0 9px color-mix(in srgb,var(--node) 30%,transparent)}
+#chain-timeline .chain-block strong{font:600 12px/1.2 ui-monospace,monospace;color:#def2f9}#chain-timeline .chain-block small{grid-column:2;font:10px/1.2 ui-monospace,monospace;color:#a4c1d1}
+#chain-timeline .chain-block[data-coverage=header]{border-style:dashed}#chain-timeline .chain-block[data-latest=true]{box-shadow:0 0 12px color-mix(in srgb,var(--node) 26%,transparent);border-color:var(--node)}
+.chain-chart-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;margin:9px 0}.chain-chart-controls>div{display:flex;flex-wrap:wrap;gap:5px}.chain-chart-controls button{font-size:12px;min-height:38px;padding:6px 9px}.chain-chart-controls button[aria-pressed=true]{background:#12384b;border-color:#50d5db;color:#d6ffff}.chain-chart-controls>b{font:12px ui-monospace,monospace;color:#b8dbe8}

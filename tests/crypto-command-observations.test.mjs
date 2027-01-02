@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeObservation, explorerUrl } from '../public/crypto-command/live-observations.js';
+import { normalizeObservation, explorerUrl, observationAfterFailure } from '../public/crypto-command/live-observations.js';
 const now=Date.parse('2026-12-28T04:00:00Z');
 const sample=(network='BTC')=>({network,...(network==='ETH'?{chainId:1}:{}),status:'OBSERVED',source:{BTC:'Mempool.space Bitcoin',ETH:'PublicNode Ethereum',SOL:'PublicNode Solana'}[network],height:100,txCount:1,ids:[network==='ETH'?'0x'+'b'.repeat(64):network==='SOL'?'3'.repeat(88):'b'.repeat(64)],blockHash:network==='ETH'?'0x'+'a'.repeat(64):network==='SOL'?'4'.repeat(44):'a'.repeat(64),responseMs:125,observedAt:new Date(now-10000).toISOString()});
 test('normalizes distinct BTC, ETH and finalized-slot SOL observations without inventing metrics',()=>{for(const n of ['BTC','ETH','SOL']){const d=normalizeObservation(sample(n),n,now);assert.equal(d.network,n);assert.equal(d.txCount,1);assert.equal(d.height,100);assert.equal(d.ids.length,1);assert.equal(Object.hasOwn(d,'tps'),false);}});
@@ -13,4 +13,13 @@ test('Solana finalized-slot-only observations preserve unknown counts and reject
  const d=normalizeObservation(partial,'SOL',now);assert.equal(d.status,'PARTIAL');assert.equal(d.txCount,null);assert.deepEqual(d.ids,[]);
  assert.throws(()=>normalizeObservation({...partial,network:'ETH',source:'PublicNode Ethereum'},'ETH',now));
  assert.throws(()=>normalizeObservation({...partial,txCount:0},'SOL',now));
+});
+
+test('rate-limit backoff retains only fresh evidence without extending freshness',()=>{
+ const s={snapshot:sample(),state:'CHECKING',lastSuccess:sample().observedAt};
+ const retained=observationAfterFailure(s,'BTC',300,now);
+ assert.equal(retained.state,'OBSERVED');assert.equal(retained.snapshot.observedAt,s.snapshot.observedAt);assert.equal(retained.retryAt,now+300000);
+ const expired=observationAfterFailure(s,'BTC',300,now+120000);
+ assert.equal(expired.state,'RATE_LIMITED');assert.equal(expired.snapshot,null);
+ assert.equal(observationAfterFailure(s,'BTC',0,now+120000).state,'UNAVAILABLE');
 });

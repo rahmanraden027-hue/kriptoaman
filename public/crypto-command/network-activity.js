@@ -1,5 +1,6 @@
 import {renderNetworkFlow} from './network-flow.js';
 import {coinImage} from './coin-branding.js';
+import {renderIntelligenceLab} from './intelligence-lab.js';
 // A view of the existing validated observations; no additional requests or synthetic metrics.
 export function activityMetrics(observation,now=Date.now()){
  if(!observation||!['OBSERVED','PARTIAL'].includes(observation.status))return null;
@@ -20,6 +21,8 @@ export function renderNetworkActivity({networks,observations,selected,onSelect,e
  const d=valid[selected],raw=observations[selected],c=networks[selected];$('#activity-chain').textContent=c.name;$('#activity-state').textContent=!d?'Sinkronisasi':d.partial?'Cakupan header / slot':'Teramati';$('#activity-height-label').textContent=c.unit;$('#activity-height').textContent=d?format(d.height):'—';$('#activity-count').textContent=d&&d.count!==null?format(d.count):'—';$('#activity-response').textContent=d?format(d.responseMs)+' ms':'—';$('#activity-age').textContent=d?d.age+' detik':'—';$('#activity-observed').textContent=d?'Observasi '+new Date(raw.observedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB':'Sinkronisasi';$('#activity-source').textContent=d?raw.source+(raw.fallbackUsed?' · cadangan':''):c.source;$('#activity-source').href=d?raw.sourceUrl:c.url;
  const url=d?explorerUrl(selected,'block',selected==='SOL'||c.blockRef==='height'?raw.height:raw.blockHash):null;$('#activity-explorer').hidden=!url;if(url)$('#activity-explorer').href=url;else $('#activity-explorer').removeAttribute('href');
  $('#activity-note').textContent=d?.partial?c.unit+' · Header/Slot':'Sumber → blok → transaksi · 60 detik';
+ // Add the approved Lab tabs to this same Network workspace, reusing its validated observations.
+ try{renderIntelligenceLab({panel,observations,explorerUrl,now});}catch(error){console.warn('Intelligence Lab: render unavailable',error);const lab=panel.querySelector('#intelligence-lab');if(lab)lab.dataset.state='unavailable';}
 }
 
 
