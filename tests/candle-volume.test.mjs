@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {volumeStats,validateCandles,ema} from '../public/crypto-command/market-candles.js';
+
+test('volume preserves candle alignment, includes zero and excludes unknown values',()=>{
+ const s=volumeStats([{volume:0},{volume:12.5},{volume:null},{volume:-1},{volume:NaN},{}]);
+ assert.deepEqual(s.values,[0,12.5,null,null,null,null]);assert.equal(s.count,2);assert.equal(s.max,12.5);
+});
+test('empty and unavailable volume do not create measured bars',()=>{
+ assert.deepEqual(volumeStats([]),{values:[],count:0,max:0});
+ assert.deepEqual(volumeStats([{volume:null},{}]),{values:[null,null],count:0,max:0});
+});
+test('valid OHLC candles retain provider volume and EMA remains aligned',()=>{
+ const rows=validateCandles([{time:1,open:2,high:4,low:1,close:3,volume:5},{time:2,open:3,high:5,low:2,close:4,volume:0}]);
+ assert.equal(rows.length,2);assert.deepEqual(volumeStats(rows).values,[5,0]);assert.equal(ema(rows,20).length,2);
+});

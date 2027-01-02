@@ -8,7 +8,7 @@ export function radarRows(data, now=Date.now()) {
   seen.add(t.code);return true;
  }).map(t=>({...t,regime:t.changeToday>.1?'Menguat':t.changeToday<-.1?'Melemah':'Stabil'}));
 }
-const percent=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+const percent=n=>(n>0?'+':'')+n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
 function mount(){
  const anchor=document.querySelector('.dashboard-grid');if(!anchor||document.querySelector('#signal-radar'))return;
  const panel=document.createElement('section');panel.id='signal-radar';panel.className='signal-radar';panel.setAttribute('aria-label','KriptoAman Signal Radar');
@@ -24,7 +24,7 @@ function mount(){
  for(let i=0;i<48;i++){const a=i*Math.PI/24;grid.append(make('line',{x1:300+Math.cos(a)*193,y1:240+Math.sin(a)*193,x2:300+Math.cos(a)*(i%6===0?202:197),y2:240+Math.sin(a)*(i%6===0?202:197),stroke:'#577686','stroke-opacity':'.55'}));}
  for(let i=0;i<8;i++){const a=i*Math.PI/4;grid.append(make('line',{x1:300+Math.cos(a)*48,y1:240+Math.sin(a)*48,x2:300+Math.cos(a)*186,y2:240+Math.sin(a)*186,stroke:'#29404e','stroke-opacity':'.4'}));}
  let data=window.kriptoamanMarketState||null,selected='BTC',rows=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const price=n=>n.toLocaleString('en-US',{maximumFractionDigits:n<1?6:2});
+ const price=n=>n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:n<1?6:2});
  function detail(){const t=rows.find(x=>x.code===selected);const box=panel.querySelector('.sr-detail');if(!t){box.textContent='Pilih aset';return;}
   box.replaceChildren();const name=document.createElement('b');name.textContent=t.code+' / USD';const range=document.createElement('span');range.textContent=Number.isFinite(t.low24h)&&Number.isFinite(t.high24h)?'Rentang 24j: '+price(t.low24h)+' — '+price(t.high24h)+' USD':'Harga: '+price(t.price)+' USD';const volume=document.createElement('small');volume.textContent=Number.isFinite(t.volume24h)?'Volume 24j: '+price(t.volume24h)+' '+t.code:'Kraken Spot';box.append(name,range,volume);
  }
