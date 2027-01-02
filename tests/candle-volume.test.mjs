@@ -21,3 +21,10 @@ test('price axis reserves label width and keeps a common plotting area',()=>{
  assert.equal(priceAxisPadding(['0,01'],measure,320),64);
  assert.equal(priceAxisPadding(['123.456.789,123456'],measure,110),70);
 });
+
+test('Bollinger chart bands use actual closes, preserve warmup and reflect volatility',async()=>{
+ const {bollingerBands}=await import('../public/crypto-command/market-candles.js');
+ const constant=Array.from({length:22},()=>({close:100}));const out=bollingerBands(constant);
+ assert.equal(out.slice(0,19).every(x=>x===null),true);assert.deepEqual(out[19],{middle:100,upper:100,lower:100});
+ const varying=bollingerBands([{close:1},{close:3}],2,2);assert.deepEqual(varying,[null,{middle:2,upper:4,lower:0}]);assert.deepEqual(bollingerBands([]),[]);
+});

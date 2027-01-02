@@ -61,3 +61,14 @@ html{scroll-padding-top:156px}
 }
 body[data-workspace=markets] .candle-readout{max-width:calc(100% - 16px);line-height:1.5}
 body[data-workspace=markets] .focus-price,body[data-workspace=markets] .market-source{font-variant-numeric:tabular-nums}
+
+/* Market chart instrumentation keeps the original palette and controls. */
+.candle-legend .candle-band-legend{color:#b8a8f5}.candle-legend [hidden]{display:none!important}.candle-controls [data-band][aria-pressed=true]{border-color:#a695ff99;color:#c9baff;background:#a695ff19}
+
+/* Timeline: every tile is one actually observed unit, never an extrapolated block. */
+#chain-timeline .chain-timeline-lane{gap:8px;align-items:center;padding:11px 0}
+#chain-timeline .chain-block{display:grid;grid-template-columns:18px auto;align-items:center;gap:3px 7px;padding:8px 9px;min-width:100px;flex-shrink:0;background:linear-gradient(125deg,#112e40,#0a1d2c);border-color:color-mix(in srgb,var(--node) 55%,#274657);border-radius:7px}
+#chain-timeline .chain-block i{width:13px;height:13px;border:1px solid var(--node);transform:rotate(30deg) skew(-9deg);background:color-mix(in srgb,var(--node) 23%,transparent);box-shadow:3px 3px 0 color-mix(in srgb,var(--node) 32%,transparent),0 0 9px color-mix(in srgb,var(--node) 30%,transparent)}
+#chain-timeline .chain-block strong{font:600 12px/1.2 ui-monospace,monospace;color:#def2f9}#chain-timeline .chain-block small{grid-column:2;font:10px/1.2 ui-monospace,monospace;color:#a4c1d1}
+#chain-timeline .chain-block[data-coverage=header]{border-style:dashed}#chain-timeline .chain-block[data-latest=true]{box-shadow:0 0 12px color-mix(in srgb,var(--node) 26%,transparent);border-color:var(--node)}
+.chain-chart-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;margin:9px 0}.chain-chart-controls>div{display:flex;flex-wrap:wrap;gap:5px}.chain-chart-controls button{font-size:12px;min-height:38px;padding:6px 9px}.chain-chart-controls button[aria-pressed=true]{background:#12384b;border-color:#50d5db;color:#d6ffff}.chain-chart-controls>b{font:12px ui-monospace,monospace;color:#b8dbe8}

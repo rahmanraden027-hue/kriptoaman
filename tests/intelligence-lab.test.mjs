@@ -14,3 +14,15 @@ test('stale, future, changed source, fabricated and inconsistent observations ar
 test('market counts only distinct fresh actual Kraken assets',()=>{assert.equal(labMarketRows(market,now).length,2);assert.equal(labMarketRows({...market,source:'other'},now).length,0);assert.equal(labMarketRows({...market,tickers:[...market.tickers,market.tickers[0],{...market.tickers[0],code:'XRP',observedAt:now-180001},{...market.tickers[0],code:'TRX',source:'other'}]},now).length,2);});
 test('empty data and AI integration remain visibly pending',()=>{const nodes=pipelineNodes(labState({},null,now));assert.ok(nodes.every(n=>n.status==='pending'));assert.equal(nodes.find(n=>n.kind==='ai').value,'Tahap integrasi');});
 test('the new section shares the existing workspace and never independently fetches providers',()=>{const base=new URL('../public/crypto-command/',import.meta.url);const src=readFileSync(new URL('intelligence-lab.js',base),'utf8'),parent=readFileSync(new URL('network-activity.js',base),'utf8');assert.match(parent,/renderIntelligenceLab\(\{panel,observations,explorerUrl,now\}\)/);assert.match(src,/parent\.append\(root\)/);assert.match(src,/data-lab-tab="solana"/);assert.match(src,/data-lab-tab="flow"/);assert.doesNotMatch(src,/\bfetch\s*\(|XMLHttpRequest|WebSocket/);});
+
+test('layered visual is bounded to real source nodes and never implies an active AI edge',async()=>{
+ const {flowLinks}=await import('../public/crypto-command/intelligence-lab.js');
+ const s=labState({SOL:slot},market,now);
+ assert.equal(s.sources.length,28);assert.equal(s.sources.filter(n=>n.status!=='pending').length,3);
+ assert.equal(s.sources.find(x=>x.key==='chain:SOL').status,'partial');
+ assert.equal(s.sources.find(x=>x.key==='chain:BTC').value,'—');
+ const links=flowLinks(s.sources);assert.equal(links.filter(x=>x.from.includes(':')).length,3);
+ assert.equal(links.find(x=>x.from==='chain:SOL').color,'#ebc86e');
+ assert.equal(links.some(x=>x.from==='chain:BTC'||x.to==='ai'||x.from==='ai'),false);
+ assert.deepEqual(flowLinks(labState({},null,now).sources),[]);
+});
