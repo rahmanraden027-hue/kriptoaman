@@ -35,4 +35,4 @@ function mount(){
 if(typeof document!=='undefined')mount();
 // Cross-workspace actions retain their selected transaction and open its inspector.
 if(typeof document!=='undefined')document.addEventListener('kriptoaman:inspect-bitcoin',()=>{if(workspaceForHash(location.hash)!=='inspector')location.hash='transaction-inspector';});
-if(typeof document!=='undefined')document.addEventListener('click',e=>{if(e.target.closest('#live-transactions button')&&document.querySelector('#live-card-BTC')?.getAttribute('aria-pressed')==='true')location.hash='transaction-inspector';},true);
+if(typeof document!=='undefined')document.addEventListener('click',e=>{const button=e.target.closest('#live-transactions button');if(button&&document.querySelector('#live-card-BTC')?.getAttribute('aria-pressed')==='true'&&/^[a-f0-9]{64}$/i.test(button.title))document.dispatchEvent(new CustomEvent('kriptoaman:inspect-bitcoin',{detail:{txid:button.title}}));},true);
