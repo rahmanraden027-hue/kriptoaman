@@ -10,7 +10,7 @@ function mount(){
  if(hero&&!hero.querySelector('.ka-brand-watermark')){const mark=document.createElement('div');mark.className='ka-brand-watermark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<img src="/brand/kriptoaman-mark-premium.webp" alt="" width="260" height="290"><span>KRIPTOAMAN</span>';hero.prepend(mark);}
 
  // Put market intelligence before the detailed chain and transaction workspaces.
- const observations=document.querySelector('#live-observations');if(observations)observations.before(dashboard);
+ const observations=document.querySelector('#live-observations');if(observations)dashboard.before(observations);
  const models=[...dashboard.children].filter(n=>['intelligence','portfolio'].includes(n.id)||/Risk & Security Center|On-Chain Intelligence/.test(n.querySelector('h2')?.textContent||''));
  if(models.length){const group=document.createElement('div');group.className='executive-model-grid';dashboard.after(group);const box=disclosure('analytics-workspace','Analitik & Portofolio','Model analitik',group);for(const n of models)group.append(n);box.querySelector('summary span').textContent='Model analitik';}
  for(const [selector,id,title,note]of [
@@ -44,4 +44,5 @@ function mount(){
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)reveal(a.hash);});window.addEventListener('hashchange',()=>reveal(location.hash));reveal(location.hash);
 }
 mount();
+
 

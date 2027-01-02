@@ -220,3 +220,18 @@ body[data-workspace] .sr-head :is(h2,p),body[data-workspace] .sr-footer{letter-s
 
 /* Source labels are neutral regardless of the asset's change direction. */
 #market table td:nth-child(4){color:var(--muted)!important}
+
+/* Live-browser refinement: rows grow to their content; source and time stay readable. */
+#live-observations .live-chain-card{flex:0 0 auto;min-height:56px;align-content:center;overflow:visible}
+#live-observations .live-card-time{white-space:normal;overflow-wrap:normal;word-break:normal}
+#live-observations #live-panel-summary{display:block!important;font:600 12px/1.5 var(--ka-mono);color:var(--muted);margin:5px 0 0}
+#live-observations .live-provenance{display:block!important;overflow-wrap:anywhere;margin:8px 0;color:var(--muted)}
+#live-observations .live-provenance a{color:var(--cyan)}
+#live-observations .live-provenance #live-observed{display:block;font-size:12px}
+#live-observations .live-details code{word-break:break-all}
+@media(min-width:1061px){
+ .live-table-shell{--live-columns:minmax(105px,1.05fr) minmax(92px,.85fr) minmax(95px,.82fr) minmax(155px,1.3fr)}
+ .live-table-head{padding-right:22px}
+}
+@media(min-width:1025px){html{scroll-padding-top:86px}}
+@media(max-width:760px){#live-observations .live-chain-card{min-height:74px}}
