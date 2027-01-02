@@ -13,3 +13,12 @@ test('never fabricates a feed when upstream redirects, throttles, corrupts or ex
 test('source throttling retains a verified snapshot and its original timestamp',async()=>{const retrieved=Date.now()-60000,seed=normalizePools(fixture(),'trending',retrieved);const r=await handleTrending(new Request('https://local/'),async()=>new Response(null,{status:429}),{trending:seed});const d=await r.json();assert.equal(r.status,200);assert.equal(d.status,'snapshot');assert.equal(d.retrievedAt,retrieved);assert.equal(d.refreshCode,'PROVIDER_HTTP_429');assert.deepEqual(d.rows,seed.rows);assert.ok(d.nextRetryAt>Date.now());});
 
 test('accepts source logo hosts and preserves identity when logos are missing or unsafe',()=>{for(const host of ['coin-images.coingecko.com','assets.coingecko.com','assets.geckoterminal.com'])assert.equal(tokenLogo('https://'+host+'/token.png'),'https://'+host+'/token.png');for(const value of [null,'javascript:alert(1)','http://assets.coingecko.com/a.png','https://evil.test/a.png','https://user:pass@assets.coingecko.com/a.png'])assert.equal(tokenLogo(value),null);const f=fixture();f.included[0].attributes.image_url='https://assets.geckoterminal.com/logo';assert.equal(normalizePools(f,'trending').rows[0].logoUrl,f.included[0].attributes.image_url);delete f.included[0].attributes.image_url;assert.equal(normalizePools(f,'trending').rows[0].logoUrl,null);});
+
+test('no-snapshot throttling stores the source cooldown and avoids repeated reads',async()=>{
+ const previous=globalThis.caches,entries=new Map();let calls=0;
+ globalThis.caches={default:{match:async k=>entries.get(k.url)?.clone(),put:async(k,v)=>{entries.set(k.url,v.clone())}}};
+ try{const req=new Request('https://local/?mode=new');const fetcher=async()=>{calls++;return new Response(null,{status:429,headers:{'Retry-After':'600'}})};
+ const first=await handleTrending(req,fetcher,{}),a=await first.json();assert.equal(first.status,503);assert.equal(a.status,'unavailable');assert.ok(a.nextRetryAt>Date.now()+590000);
+ const second=await handleTrending(req,fetcher,{}),b=await second.json();assert.equal(second.status,503);assert.equal(a.nextRetryAt,b.nextRetryAt);assert.equal(calls,1);
+ }finally{if(previous===undefined)delete globalThis.caches;else globalThis.caches=previous}
+});
